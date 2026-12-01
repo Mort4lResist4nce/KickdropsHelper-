@@ -37,9 +37,6 @@ public class WatchService extends Service {
     private static final int ID_WATCH = 1;
     private static final int ID_ALERT = 2;
     private static final long TICK_MS = 5000L;
-    private static final long DROPS_EVERY_MS = 5 * 60 * 1000L;
-    /** Cevrimdisi bulunan yayin bu sure boyunca siradan atlanir, sonra tekrar denenir. */
-    private static final long OFFLINE_MEMORY_MS = 10 * 60 * 1000L;
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private PowerManager.WakeLock wl;
@@ -175,7 +172,7 @@ public class WatchService extends Service {
                 }
             }
 
-            if (now - lastDrops > DROPS_EVERY_MS) {
+            if (now - lastDrops > Store.num(this, "dropsMin", 5) * 60000L) {
                 lastDrops = now;
                 kw.fetchDrops();
             }
@@ -188,7 +185,7 @@ public class WatchService extends Service {
 
     private boolean isOff(String slug) {
         Long t = offlineAt.get(slug);
-        return t != null && System.currentTimeMillis() - t < OFFLINE_MEMORY_MS;
+        return t != null && System.currentTimeMillis() - t < Store.num(this, "offlineMin", 10) * 60000L;
     }
 
     private void publishOffline() {
@@ -245,7 +242,7 @@ public class WatchService extends Service {
         reloads = 0;
         publishOffline();
         State.msg = same ? why + " → yeniden deneniyor" : why + " → sıradaki yayına geçildi";
-        if (!same) notifyAlert("Yayın değişti", why + ". Şimdi: " + chans[idx]);
+        if (!same && Store.flag(this, "notifySwitch", true)) notifyAlert("Yayın değişti", why + ". Şimdi: " + chans[idx]);
         loadCurrent();
     }
 

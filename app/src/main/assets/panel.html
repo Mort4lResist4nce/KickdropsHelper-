@@ -39,9 +39,14 @@ nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#141d18;borde
 nav button{flex:1;margin:0 3px;background:transparent;border:0;border-radius:12px;padding:8px 4px;font-size:12px;color:var(--muted);font-weight:700}
 nav button b{display:block;font-size:20px;line-height:1.2}nav button.on{color:var(--green);background:#1b2a21}
 .fs{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 0}.fs .n{flex:1;min-width:0;overflow-wrap:anywhere}.fs .n small{display:block;color:var(--muted);font-size:12px}
+
+.citem{border-top:1px solid var(--line);padding:12px 0}.citem:first-child{border-top:0;padding-top:4px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.sw input{width:24px;height:24px;flex:none;accent-color:var(--green)}
+.srow{padding:12px 0;border-top:1px solid var(--line);font-size:14px}
 </style></head><body><main>
 
-<div class="head"><div class="logo">K</div><div><h1>Kick Drops Yardımcısı</h1><div class="sub" style="font-size:12px">Arka planda yayın izler · v2.1</div></div></div>
+<div class="head"><div class="logo">K</div><div><h1>Kick Drops Yardımcısı</h1><div class="sub" style="font-size:12px">Arka planda yayın izler · v2.2</div></div></div>
 
 <!-- ============ FARM ============ -->
 <section id="tab-farm">
@@ -60,6 +65,12 @@ nav button b{display:block;font-size:20px;line-height:1.2}nav button.on{color:va
   </div>
 
   <div class="card">
+    <div class="row"><h2>Aktif kampanyalar</h2><span id="fdat" class="pill off">veri yok</span></div>
+    <div id="fcamps" style="margin-top:8px"></div>
+    <button class="secondary" onclick="show('drops')">Tüm kampanyalar →</button>
+  </div>
+
+  <div class="card">
     <div class="row"><h2>Yayın sırası</h2><span class="pill off" id="qcount">0</span></div>
     <div class="add"><input id="slug" placeholder="kullanıcıadı (kick.com/…)" autocapitalize="none" autocomplete="off"><button class="primary small" onclick="addSlug()">Ekle</button></div>
     <div id="list"></div>
@@ -75,7 +86,7 @@ nav button b{display:block;font-size:20px;line-height:1.2}nav button.on{color:va
     <button class="secondary" onclick="refreshDrops()">Kick'ten yenile</button>
     <div class="seg" id="seg">
       <button data-f="active" class="on">Aktif</button>
-      <button data-f="ended">Biten</button>
+      <button data-f="done">Tamamlanan</button>
       <button data-f="all">Hepsi</button>
     </div>
     <div id="derr" class="note"></div>
@@ -100,6 +111,16 @@ nav button b{display:block;font-size:20px;line-height:1.2}nav button.on{color:va
     <button class="primary" onclick="App.openKick('https://kick.com/')">Giriş yap</button>
     <button class="secondary" onclick="if(confirm('Kick oturumu kapatılsın mı?'))App.logout()">Çıkış yap</button>
     <p class="note">Giriş bir kez yapılır, oturum saklanır. E-posta ile giriş önerilir (Google/Apple girişi uygulama içi tarayıcıda engellenebilir). Giriş bittikten sonra ◀ Panel ile geri dön. Farm çalışırken bu ekran sadece mevcut yayını gösterir.</p>
+  </div>
+
+  <div class="card">
+    <h2>Genel ayarlar</h2>
+    <label class="sw" style="border-top:0"><span>Yayın değişince bildirim gönder</span><input type="checkbox" id="s-notif" onchange="App.setPref('notifySwitch',this.checked?'1':'0')"></label>
+    <div class="srow">Çevrimdışı yayını yeniden deneme süresi
+      <div class="seg" data-k="offlineMin" data-d="10"><button data-v="5">5 dk</button><button data-v="10">10 dk</button><button data-v="20">20 dk</button></div></div>
+    <div class="srow">Kampanya verisini yenileme (farm çalışırken)
+      <div class="seg" data-k="dropsMin" data-d="5"><button data-v="5">5 dk</button><button data-v="10">10 dk</button><button data-v="30">30 dk</button></div></div>
+    <p class="note">Değişiklikler çalışan farm'a birkaç saniye içinde uygulanır.</p>
   </div>
 
   <div class="card">
@@ -154,7 +175,7 @@ function show(t){
   ['farm','drops','set'].forEach(function(k){$('tab-'+k).hidden=(k!==t);$('n-'+k).className=(k===t?'on':'')});
   try{localStorage.setItem('tab',t)}catch(e){}
   window.scrollTo(0,0);
-  if(t==='drops'){var at=App.getDropsAt();if(!at||Date.now()-at>120000)refreshDrops();else readDrops(true)}
+  if(t==='drops'||t==='farm'){var at=App.getDropsAt();if(!at||Date.now()-at>120000)refreshDrops();else readDrops(true)}
   if(t==='set')readNet();
 }
 
@@ -288,41 +309,34 @@ function left(m){
   var h=Math.floor(ms/3600000),d=Math.floor(h/24);
   return d>0?(d+' gün '+(h%24)+' sa kaldı'):(h+' saat kaldı');
 }
+function allDone(m){return m.rewards.length>0&&m.rewards.every(function(r){return r.pct!==null&&r.pct>=99.95})}
+function inProg(m){return m.rewards.some(function(r){return r.pct!==null&&r.pct>0&&r.pct<99.95})}
+function cls(m){return (state(m)==='ended'||allDone(m))?'done':'active'}
+function endT(m,d){var t=m.ends?Date.parse(m.ends):NaN;return isNaN(t)?d:t}
 var findReq=0,findTimer=null;
-function renderDrops(){
-  var box=$('camps');box.textContent='';
-  if(!lastData)return;
-  var b=build(lastData);
-  $('derr').textContent=b.errs.length?('Alınamayan: '+b.errs.join('; ')):'';
-  var list=b.camps.filter(function(m){var s=state(m);return filt==='all'||(filt==='active'?(s==='active'||s==='soon'):s==='ended')});
-  var order={active:0,soon:1,ended:2};
-  list.sort(function(a,c){return order[state(a)]-order[state(c)]});
-  if(!list.length){
-    var msg=b.camps.length?'Bu filtrede kampanya yok.':'Kick yanıtından kampanya okunamadı. Ham yanıtı kopyalayıp Claude\'a gönder.';
-    box.appendChild(el('div','note',msg));return;
-  }
-  list.forEach(function(m){
-    var c=el('div','card'),top=el('div','camp');
-    var img=el('img');if(m.cat&&m.cat.image_url){img.src=m.cat.image_url;img.referrerPolicy='no-referrer';img.alt=''}else img.style.visibility='hidden';
-    top.appendChild(img);
-    var t=el('div','t');t.appendChild(el('b','',m.name));
-    var sub=[m.cat&&m.cat.name,m.org&&m.org.name].filter(Boolean).join(' · ');
-    if(sub)t.appendChild(el('div','muted',sub)).style.fontSize='13px';
-    var s=state(m);
-    var pl=el('span','pill '+(s==='active'?'':(s==='soon'?'warn':'off')),s==='active'?'Aktif':(s==='soon'?'Yakında':'Bitti'));
-    var tl=left(m);var r2=el('div','');r2.style.marginTop='6px';r2.appendChild(pl);
-    if(tl){var x=el('span','muted',' '+tl);x.style.fontSize='12px';r2.appendChild(x)}
-    t.appendChild(r2);top.appendChild(t);c.appendChild(top);
-    if(m.rewards.length){
-      m.rewards.forEach(function(r){
-        var w=el('div','rw'),r1=el('div','r1');
-        r1.appendChild(el('span','',r.name));
-        r1.appendChild(el('span','',r.pct===null?'ilerleme yok':('%'+r.pct.toFixed(1)+(r.req?' ('+r.cur+'/'+r.req+')':''))));
-        w.appendChild(r1);
-        if(r.pct!==null){var bar=el('div','bar'),i=el('i');i.style.width=r.pct+'%';bar.appendChild(i);w.appendChild(bar)}
-        c.appendChild(w);
-      });
-    }
+
+// full=true: Drops sekmesi karti (dugmelerle); false: Farm sekmesi kompakt satiri
+function campCard(m,full){
+  var c=el('div',full?'card':'citem'),top=el('div','camp');
+  var img=el('img');if(m.cat&&m.cat.image_url){img.src=m.cat.image_url;img.referrerPolicy='no-referrer';img.alt=''}else img.style.visibility='hidden';
+  top.appendChild(img);
+  var t=el('div','t');t.appendChild(el('b','',m.name));
+  var sub=[m.cat&&m.cat.name,m.org&&m.org.name].filter(Boolean).join(' · ');
+  if(sub)t.appendChild(el('div','muted',sub)).style.fontSize='13px';
+  var s=state(m),dn=allDone(m);
+  var pl=el('span','pill '+((dn||s==='active')?'':(s==='soon'?'warn':'off')),dn?'Tamamlandı':(s==='ended'?'Bitti':(s==='soon'?'Yakında':'Aktif')));
+  var tl=left(m),r2=el('div','');r2.style.marginTop='6px';r2.appendChild(pl);
+  if(tl){var x=el('span','muted',' '+tl);x.style.fontSize='12px';r2.appendChild(x)}
+  t.appendChild(r2);top.appendChild(t);c.appendChild(top);
+  m.rewards.forEach(function(r){
+    var w=el('div','rw'),r1=el('div','r1');
+    r1.appendChild(el('span','',r.name));
+    r1.appendChild(el('span','',r.pct===null?'ilerleme yok':('%'+r.pct.toFixed(1)+(r.req?' ('+r.cur+'/'+r.req+')':''))));
+    w.appendChild(r1);
+    if(r.pct!==null){var bar=el('div','bar'),i=el('i');i.style.width=r.pct+'%';bar.appendChild(i);w.appendChild(bar)}
+    c.appendChild(w);
+  });
+  if(full){
     var chips=el('div','chips');
     if(m.cat&&m.cat.slug){
       var fb=el('button','primary small','Canlı yayın bul');
@@ -334,8 +348,38 @@ function renderDrops(){
       cb.onclick=function(){addCh(sl)};chips.appendChild(cb);
     });
     if(chips.childNodes.length)c.appendChild(chips);
-    box.appendChild(c);
+  }
+  return c;
+}
+function sortCamps(list){
+  list.sort(function(a,c){
+    var ca=cls(a),cc=cls(c);if(ca!==cc)return ca==='active'?-1:1;
+    if(ca==='active'){if(inProg(a)!==inProg(c))return inProg(a)?-1:1;return endT(a,1e15)-endT(c,1e15)}
+    return endT(c,0)-endT(a,0);
   });
+}
+function renderDrops(){
+  var box=$('camps');box.textContent='';
+  if(!lastData)return;
+  var b=build(lastData);
+  $('derr').textContent=b.errs.length?('Alınamayan: '+b.errs.join('; ')):'';
+  var list=b.camps.filter(function(m){return filt==='all'||cls(m)===filt});
+  sortCamps(list);
+  if(!list.length){
+    box.appendChild(el('div','note',b.camps.length?'Bu filtrede kampanya yok.':'Kick yanıtından kampanya okunamadı. Ham yanıtı kopyalayıp Claude\'a gönder.'));return;
+  }
+  list.forEach(function(m){box.appendChild(campCard(m,true))});
+}
+function renderFarm(){
+  var box=$('fcamps');box.textContent='';
+  if(!lastData){box.appendChild(el('div','note','Kampanya verisi bekleniyor…'));return}
+  var b=build(lastData);
+  var list=b.camps.filter(function(m){return cls(m)==='active'&&state(m)==='active'});
+  sortCamps(list);
+  if(!list.length){
+    box.appendChild(el('div','note',b.camps.length?'Şu an aktif kampanya yok.':'Kampanya okunamadı'+(b.errs.length?': '+b.errs.join('; '):'. Ayarlar sekmesinden giriş yaptığından emin ol.')));return;
+  }
+  list.forEach(function(m){box.appendChild(campCard(m,false))});
 }
 document.getElementById('seg').addEventListener('click',function(e){
   var f=e.target&&e.target.dataset&&e.target.dataset.f;if(!f)return;
@@ -343,7 +387,7 @@ document.getElementById('seg').addEventListener('click',function(e){
   renderDrops();
 });
 function refreshDrops(){
-  pill($('dat'),'isteniyor…','warn');App.refreshDrops();
+  pill($('dat'),'isteniyor…','warn');pill($('fdat'),'isteniyor…','warn');App.refreshDrops();
   var n=0,iv=setInterval(function(){readDrops();if(App.getDropsAt()>lastAt||++n>20)clearInterval(iv)},1500);
 }
 function readDrops(force){
@@ -352,9 +396,10 @@ function readDrops(force){
   if(at===lastAt&&!force)return;
   lastAt=at;
   try{lastData=JSON.parse(raw)}catch(e){return}
-  pill($('dat'),new Date(lastData.at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' · Kick','');
+  var tm=new Date(lastData.at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' · Kick';
+  pill($('dat'),tm,'');pill($('fdat'),tm,'');
   $('raw').textContent=JSON.stringify((lastData.results||[]).map(function(r){return {url:r.url,status:r.status,body:(r.body||r.error||'').slice(0,3000)}}),null,1);
-  renderDrops();
+  renderDrops();renderFarm();
 }
 
 // ---------- yayin bulucu ----------
@@ -400,7 +445,22 @@ function readNet(){
   }).join('\n');
 }
 
-loadChannels();poll();readDrops();
+// ---------- ayarlar ----------
+function initSettings(){
+  $('s-notif').checked=App.getPref('notifySwitch','1')==='1';
+  [].forEach.call(document.querySelectorAll('.seg[data-k]'),function(g){
+    var v=App.getPref(g.dataset.k,g.dataset.d);
+    [].forEach.call(g.children,function(b){b.className=(b.dataset.v===v?'on':'')});
+  });
+}
+document.addEventListener('click',function(e){
+  var b=e.target,g=b&&b.parentNode;
+  if(!g||!g.dataset||!g.dataset.k||!b.dataset.v)return;
+  App.setPref(g.dataset.k,b.dataset.v);
+  [].forEach.call(g.children,function(x){x.className=(x===b?'on':'')});
+});
+
+initSettings();loadChannels();poll();readDrops();
 var t0='farm';try{t0=localStorage.getItem('tab')||'farm'}catch(e){}
 show(['farm','drops','set'].indexOf(t0)>=0?t0:'farm');
 setInterval(poll,1500);setInterval(readDrops,5000);

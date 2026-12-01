@@ -89,4 +89,24 @@ final class Store {
         if (ms <= 0) return;
         p(c).edit().putLong("totalMs", totalMs(c) + ms).apply();
     }
+
+    static String pref(Context c, String k, String def) {
+        return p(c).getString("pref_" + k, def);
+    }
+
+    static void setPref(Context c, String k, String v) {
+        p(c).edit().putString("pref_" + k, v).apply();
+    }
+
+    static boolean flag(Context c, String k, boolean def) {
+        return "1".equals(pref(c, k, def ? "1" : "0"));
+    }
+
+    static int num(Context c, String k, int def) {
+        try {
+            return Math.max(1, Integer.parseInt(pref(c, k, String.valueOf(def))));
+        } catch (NumberFormatException e) {
+            return def;
+        }
+    }
 }

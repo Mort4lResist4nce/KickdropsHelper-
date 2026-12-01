@@ -249,6 +249,18 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String getPref(String k, String def) {
+            return Store.pref(MainActivity.this, k, def);
+        }
+
+        @JavascriptInterface
+        public void setPref(String k, String v) {
+            if (k != null && k.matches("[A-Za-z]{1,20}") && v != null && v.length() < 20) {
+                Store.setPref(MainActivity.this, k, v);
+            }
+        }
+
+        @JavascriptInterface
         public void batterySettings() {
             runOnUiThread(() -> {
                 try {
