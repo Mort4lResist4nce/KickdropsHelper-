@@ -172,7 +172,7 @@ public class WatchService extends Service {
                 }
             }
 
-            if (now - lastDrops > Store.num(this, "dropsMin", 5) * 60000L) {
+            if (now - lastDrops > Store.num(WatchService.this, "dropsMin", 5) * 60000L) {
                 lastDrops = now;
                 kw.fetchDrops();
             }
