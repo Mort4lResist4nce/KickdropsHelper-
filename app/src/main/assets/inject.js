@@ -15,7 +15,10 @@
 
   // Tanilama: sandik/odul/gunluk gibi ilgili ag isteklerini kaydet (yalnizca URL, durum, kisa govde).
   try {
-    var RX = /chest|reward|daily|gift|kicks|loyalty|inventory|claim/i;
+    // Yalnizca Kick'in kendi API cagrilari (analitik/reklam istekleri elenir).
+    var RX = { test: function (u) {
+      try { var l = new URL(String(u), location.href); return /(^|\.)kick\.com$/i.test(l.hostname) && /\/api\//.test(l.pathname); } catch (e) { return false; }
+    } };
     var nlog = function (u, st, m, body) {
       try { KickBridge.netlog(JSON.stringify({ u: String(u).slice(0, 300), s: st, m: m || 'GET', b: (body || '').slice(0, 900), t: Date.now() })); } catch (e) {}
     };
