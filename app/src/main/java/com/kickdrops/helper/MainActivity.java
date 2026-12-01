@@ -3,6 +3,9 @@ package com.kickdrops.helper;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -254,6 +257,48 @@ public class MainActivity extends Activity {
                 } catch (Exception e) {
                     startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
                 }
+            });
+        }
+
+        @JavascriptInterface
+        public void findStreams(String slug) {
+            runOnUiThread(() -> kw.findStreams(slug == null ? "" : slug));
+        }
+
+        @JavascriptInterface
+        public String getStreams() {
+            return kw.streamsJson;
+        }
+
+        @JavascriptInterface
+        public long getStreamsAt() {
+            return kw.streamsAt;
+        }
+
+        @JavascriptInterface
+        public String getNetLog() {
+            return kw.netLog();
+        }
+
+        @JavascriptInterface
+        public void clearNetLog() {
+            kw.clearNetLog();
+        }
+
+        @JavascriptInterface
+        public void copy(String text) {
+            runOnUiThread(() -> {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(ClipData.newPlainText("kdh", text == null ? "" : text));
+                Toast.makeText(MainActivity.this, "Kopyalandı", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        @JavascriptInterface
+        public void logout() {
+            runOnUiThread(() -> {
+                kw.logout();
+                Toast.makeText(MainActivity.this, "Çıkış yapıldı", Toast.LENGTH_SHORT).show();
             });
         }
 

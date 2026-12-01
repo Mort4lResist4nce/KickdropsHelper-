@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v2.0
+# Kick Drops Yardımcısı (Android) v2.1
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -10,6 +10,16 @@ Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
 - Oynatıcı her 5 saniyede doğrulanır (video gerçekten ilerliyor mu, gerçek çözünürlük ne). Takılırsa yayın yeniden yüklenir; ağ giderse geri gelince devam eder; yayın kapanırsa listedeki sıradaki yayına geçer; hepsi başarısız olursa **bildirimle durur**.
 - **Sahte izleme olayı, sahte istek veya ödül API'sine müdahale yoktur.** Uygulama yalnızca yayını gerçekten oynatır.
 
+## Uygulama içinden yönetim (v2.1)
+
+Kick'e yalnızca **bir kez giriş** için girersin; gerisi uygulamanın içinde:
+
+- **Farm:** Başlat/Durdur, izlenen yayın, yayın sırası. Çalışırken yayın ekleyip silebilir, sırayı değiştirebilirsin.
+- **Drops:** Kick'ten gelen kampanyalar (Aktif / Biten), ödüller ve ilerleme çubukları. **Canlı yayın bul** kategori sayfasından yayın listeler, **＋ Ekle** ile sıraya alırsın.
+- **Ayarlar:** Giriş/çıkış, MIUI pil ayarları, sandık/ödül tanılama günlüğü.
+
+**Otomatik sıradaki kanala geçiş:** Yayın bitince (veya çevrimdışı olunca) uygulama ~20 sn içinde sıradaki yayına geçer. Çevrimdışı bulunan yayın 10 dk atlanır, sonra yeniden denenir. Hepsi başarısız olursa bildirimle durur.
+
 ## İlerleme doğrulaması (dürüst sınırlar)
 
 | Gösterilen | Anlamı |
@@ -17,7 +27,7 @@ Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
 | Oynatıcı doğrulamalı süre | Oynatıcının gerçekten ilerlediği saniyeler. **Kick'in onayladığı Drop süresi değildir.** |
 | Kick'ten ilerleme | Kick'in kendi sunucusundan, senin oturumunla çekilen yanıt. Okunamazsa sebep yazılır, tahmin gösterilmez. Ham yanıt da görülebilir. |
 
-Kick'in Drop uç noktaları resmi olarak belgelenmiş değildir; alan adları değişirse "Kick'ten ilerleme" okunamayabilir. Bu durumda **Drop kampanyalarını gör** düğmesi ile resmî sayfadan kontrol et.
+Kick'in Drop uç noktaları resmi olarak belgelenmiş değildir; alan adları değişirse "Kick'ten ilerleme" okunamayabilir. Bu durumda Drops sekmesindeki "Ham yanıt"ı kopyalayıp bildir, ya da resmî sayfadan kontrol et.
 
 ## Kurulum (APK)
 
@@ -57,6 +67,7 @@ Sabit imza anahtarını kullanmak istersen: `base64 -d app/kdh.keystore.b64 > ap
 
 - `WatchService.java` — ön plan servisi, kilitler, bekçi (takılma/çevrimdışı/ağ kurtarma), bildirimler
 - `KickWeb.java` — kalıcı Kick WebView (oturum + oynatma)
-- `assets/inject.js` — oynatıcı kontrolü, doğrulama raporu, Kick'ten ilerleme isteği
+- `assets/inject.js` — oynatıcı kontrolü, doğrulama raporu, Kick'ten ilerleme isteği, tanılama günlüğü
+- `assets/scrape.js` — kategori sayfasından canlı yayın listesi
 - `assets/panel.html` — Türkçe arayüz (siyah/yeşil)
 - `MainActivity.java`, `Store.java`, `State.java`

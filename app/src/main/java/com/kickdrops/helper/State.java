@@ -1,5 +1,6 @@
 package com.kickdrops.helper;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** Servis ile arayuz arasinda paylasilan canli durum (yalnizca oynatici dogrulamasi). */
@@ -14,6 +15,8 @@ final class State {
     static volatile String channel = "";
     static volatile String quality = "";
     static volatile String msg = "Hazır";
+    /** Son zamanlarda cevrimdisi bulunan yayinlar (JSON dizisi). */
+    static volatile String offlineList = "[]";
     static volatile int idx;
     static volatile int total;
     static volatile int w;
@@ -32,6 +35,7 @@ final class State {
         channel = "";
         quality = "";
         msg = "Başlatılıyor…";
+        offlineList = "[]";
         idx = 0;
         total = 0;
         w = 0;
@@ -78,6 +82,7 @@ final class State {
             o.put("h", h);
             o.put("quality", quality);
             o.put("msg", msg);
+            o.put("offlineList", new JSONArray(offlineList));
             o.put("startedAt", startedAt);
             o.put("verifiedMs", verifiedMs);
             o.put("lastReport", lastReport);

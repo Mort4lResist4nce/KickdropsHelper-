@@ -4,19 +4,21 @@
 <meta name="theme-color" content="#101713"><title>Kick Drops Yardımcısı</title>
 <style>
 :root{color-scheme:dark;--bg:#101713;--panel:#19231d;--muted:#a9b8ae;--green:#53e39a;--line:#2b3a30;--warn:#f0c36a;--bad:#ff8a8a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3f7f4;font:16px system-ui,sans-serif}
-main{max-width:480px;margin:auto;padding:16px 14px 36px}
-.head{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
-.logo{width:44px;height:44px;border-radius:14px;background:#214a34;display:grid;place-items:center;color:var(--green);font-weight:900;font-size:22px}
-h1{font-size:19px;margin:0}.sub,.muted{color:var(--muted)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:#f3f7f4;font:16px system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:14px 14px 96px}
+[hidden]{display:none!important}
+.head{display:flex;align-items:center;gap:12px;margin:4px 0 12px}
+.logo{width:42px;height:42px;border-radius:13px;background:#214a34;display:grid;place-items:center;color:var(--green);font-weight:900;font-size:21px}
+h1{font-size:18px;margin:0}h2{font-size:16px;margin:0}.sub,.muted{color:var(--muted)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin:12px 0}
-.kicker{font-size:11px;letter-spacing:.09em;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+.kicker{font-size:11px;letter-spacing:.09em;color:var(--muted);text-transform:uppercase}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .pill{background:#173d2b;color:var(--green);padding:5px 10px;border-radius:20px;font-size:12px;font-weight:800;white-space:nowrap}
 .pill.warn{background:#3d3317;color:var(--warn)}.pill.off{background:#26302a;color:var(--muted)}.pill.bad{background:#3b2424;color:var(--bad)}
-button{width:100%;display:block;text-align:center;border:0;border-radius:12px;padding:13px 14px;font-weight:750;font-size:15px;margin-top:10px;cursor:pointer;font-family:inherit}
+button{width:100%;display:block;text-align:center;border:0;border-radius:12px;padding:13px 14px;font-weight:750;font-size:15px;margin-top:10px;cursor:pointer;font-family:inherit;color:inherit}
 .primary{background:var(--green);color:#092015}.secondary{background:#26352b;color:#f3f7f4;border:1px solid #3a4c3f}.danger{background:#3b2424;color:#ffdede;border:1px solid #624040}
-button.small{width:auto;margin:0;padding:8px 11px;font-size:13px}
+button.small{width:auto;margin:0;padding:8px 11px;font-size:13px}button:disabled{opacity:.45}
 input{width:100%;background:#101713;color:#fff;border:1px solid #3a4c3f;border-radius:11px;padding:12px;font-size:15px;outline:none}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 .stat{background:#101713;border-radius:12px;padding:11px}.stat span{font-size:11px;color:var(--muted)}.stat b{display:block;font-size:19px;margin-top:3px;font-variant-numeric:tabular-nums}
@@ -24,73 +26,139 @@ input{width:100%;background:#101713;color:#fff;border:1px solid #3a4c3f;border-r
 .ch{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 0}
 .ch .n{flex:1;font-weight:650;overflow-wrap:anywhere}.ch .i{color:var(--muted);width:20px}
 .bar{height:9px;background:#101713;border-radius:6px;overflow:hidden;margin-top:6px}.bar>i{display:block;height:100%;background:var(--green)}
-.item{border-top:1px solid var(--line);padding:10px 0}.item b{overflow-wrap:anywhere}
-details{margin-top:10px}summary{color:var(--muted);font-size:13px;cursor:pointer}
-pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--muted);max-height:220px;overflow:auto;background:#101713;border-radius:10px;padding:8px}
-ol{padding-left:18px;margin:8px 0 0;font-size:13px;line-height:1.6;color:#d4dfd8}
 .add{display:flex;gap:8px;margin-top:10px}.add input{flex:1}
+.seg{display:flex;gap:6px;margin-top:10px}.seg button{margin:0;padding:9px 6px;font-size:13px;background:#26352b;border:1px solid #3a4c3f}.seg button.on{background:var(--green);color:#092015;border-color:var(--green)}
+.camp{display:flex;gap:12px}.camp img{width:46px;height:46px;border-radius:10px;object-fit:cover;background:#101713;flex:none}
+.camp .t{flex:1;min-width:0}.camp .t b{display:block;overflow-wrap:anywhere}
+.rw{margin-top:10px}.rw .r1{display:flex;justify-content:space-between;gap:8px;font-size:14px}.rw .r1 span:last-child{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+details{margin-top:10px}summary{color:var(--muted);font-size:13px;cursor:pointer}
+pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--muted);max-height:260px;overflow:auto;background:#101713;border-radius:10px;padding:8px}
+ol{padding-left:18px;margin:8px 0 0;font-size:13px;line-height:1.6;color:#d4dfd8}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#141d18;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;margin:0 3px;background:transparent;border:0;border-radius:12px;padding:8px 4px;font-size:12px;color:var(--muted);font-weight:700}
+nav button b{display:block;font-size:20px;line-height:1.2}nav button.on{color:var(--green);background:#1b2a21}
+.fs{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 0}.fs .n{flex:1;min-width:0;overflow-wrap:anywhere}.fs .n small{display:block;color:var(--muted);font-size:12px}
 </style></head><body><main>
 
-<div class="head"><div class="logo">K</div><div><h1>Kick Drops Yardımcısı</h1><div class="sub" style="font-size:12px">Arka planda yayın izler · v2.0</div></div></div>
+<div class="head"><div class="logo">K</div><div><h1>Kick Drops Yardımcısı</h1><div class="sub" style="font-size:12px">Arka planda yayın izler · v2.1</div></div></div>
 
-<section class="card">
-  <div class="row"><div class="kicker" style="margin:0">Durum</div><span id="pill" class="pill off">Durduruldu</span></div>
-  <div id="ch" style="font-size:20px;font-weight:800;margin:8px 0 2px">—</div>
-  <div id="msg" class="muted" style="font-size:13px">Hazır</div>
-  <div class="stats">
-    <div class="stat"><span>Oynatıcı doğrulamalı süre</span><b id="ver">00:00:00</b></div>
-    <div class="stat"><span>Önceki oturumlar toplamı</span><b id="tot">00:00:00</b></div>
-    <div class="stat"><span>Gerçek çözünürlük</span><b id="res">—</b></div>
-    <div class="stat"><span>Yayın sırası</span><b id="ord">—</b></div>
+<!-- ============ FARM ============ -->
+<section id="tab-farm">
+  <div class="card">
+    <div class="row"><div class="kicker">Farm</div><span id="pill" class="pill off">Durduruldu</span></div>
+    <div id="ch" style="font-size:22px;font-weight:800;margin:8px 0 2px;overflow-wrap:anywhere">—</div>
+    <div id="msg" class="muted" style="font-size:13px">Hazır</div>
+    <div class="stats">
+      <div class="stat"><span>Oynatıcı doğrulamalı süre</span><b id="ver">00:00:00</b></div>
+      <div class="stat"><span>Önceki oturumlar toplamı</span><b id="tot">00:00:00</b></div>
+      <div class="stat"><span>Gerçek çözünürlük</span><b id="res">—</b></div>
+      <div class="stat"><span>Yayın sırası</span><b id="ord">—</b></div>
+    </div>
+    <button id="go" class="primary" onclick="toggle()">Başlat</button>
+    <p class="note">Bu süre, oynatıcının gerçekten ilerlediği saniyelerin toplamıdır; <b>Kick'in onayladığı Drop süresi değildir</b>. Kesin ilerleme için Drops sekmesine bak.</p>
   </div>
-  <button id="go" class="primary" onclick="toggle()">Başlat</button>
-  <p class="note">Bu süre, oynatıcının gerçekten ilerlediği saniyelerin toplamıdır; <b>Kick'in onayladığı Drop süresi değildir</b>. Kesin ilerleme için aşağıdaki "Kick'ten ilerleme" bölümüne bak.</p>
+
+  <div class="card">
+    <div class="row"><h2>Yayın sırası</h2><span class="pill off" id="qcount">0</span></div>
+    <div class="add"><input id="slug" placeholder="kullanıcıadı (kick.com/…)" autocapitalize="none" autocomplete="off"><button class="primary small" onclick="addSlug()">Ekle</button></div>
+    <div id="list"></div>
+    <button class="secondary" onclick="show('drops')">Kampanyadan yayın bul →</button>
+    <p class="note">Yayınlar sırayla izlenir. Bir yayın bitince veya çevrimdışı olunca otomatik sıradakine geçilir; çevrimdışı olan yayın 10 dk sonra yeniden denenir. Çalışırken de ekleyip silebilirsin.</p>
+  </div>
 </section>
 
-<section class="card">
-  <div class="row"><div class="kicker" style="margin:0">Kick hesabı</div><span id="acc" class="pill off">—</span></div>
-  <button class="secondary" onclick="App.openKick('https://kick.com/')">Kick'i aç / giriş yap</button>
-  <p class="note">E-posta ile giriş önerilir (Google/Apple girişi uygulama içi tarayıcıda engellenebilir). Giriş bir kez yapılır, oturum saklanır. Yayın çalışırken bu ekran sadece mevcut yayını gösterir.</p>
+<!-- ============ DROPS ============ -->
+<section id="tab-drops" hidden>
+  <div class="card">
+    <div class="row"><h2>Drop kampanyaları</h2><span id="dat" class="pill off">veri yok</span></div>
+    <button class="secondary" onclick="refreshDrops()">Kick'ten yenile</button>
+    <div class="seg" id="seg">
+      <button data-f="active" class="on">Aktif</button>
+      <button data-f="ended">Biten</button>
+      <button data-f="all">Hepsi</button>
+    </div>
+    <div id="derr" class="note"></div>
+  </div>
+  <div id="finder" class="card" hidden>
+    <div class="row"><h2 id="ftitle">Canlı yayınlar</h2><button class="secondary small" onclick="$('finder').hidden=true">Kapat</button></div>
+    <div id="fstat" class="note"></div>
+    <div id="flist"></div>
+  </div>
+  <div id="camps"></div>
+  <details class="card" style="margin-top:12px"><summary>Ham yanıt (doğrulama için)</summary>
+    <button class="secondary small" style="margin-top:10px" onclick="App.copy(App.getDrops())">Ham yanıtı kopyala</button>
+    <pre id="raw">—</pre>
+  </details>
+  <p class="note">Veriler Kick'in kendi sunucusundan, senin oturumunla çekilir; tahmin gösterilmez. Farm çalışırken 5 dakikada bir otomatik yenilenir.</p>
 </section>
 
-<section class="card">
-  <div class="kicker">Yayın listesi (sırayla izlenir)</div>
-  <div class="add"><input id="slug" placeholder="kullanıcıadı (kick.com/…)" autocapitalize="none" autocomplete="off"><button class="primary small" onclick="addSlug()">Ekle</button></div>
-  <div id="list"></div>
-  <button class="secondary" onclick="App.openKick('https://kick.com/categories')">Kick'te yayın seç</button>
-  <button class="secondary" onclick="App.openKick('https://kick.com/drops/campaigns')">Drop kampanyalarını gör</button>
-  <p class="note">Kampanya sayfasından veya kategoriden bir yayına gir, üstteki "＋ Bu yayını ekle" ile listeye al. Yayın kapanırsa uygulama sıradakine geçer.</p>
+<!-- ============ AYARLAR ============ -->
+<section id="tab-set" hidden>
+  <div class="card">
+    <div class="row"><h2>Kick hesabı</h2><span id="acc" class="pill off">—</span></div>
+    <button class="primary" onclick="App.openKick('https://kick.com/')">Giriş yap</button>
+    <button class="secondary" onclick="if(confirm('Kick oturumu kapatılsın mı?'))App.logout()">Çıkış yap</button>
+    <p class="note">Giriş bir kez yapılır, oturum saklanır. E-posta ile giriş önerilir (Google/Apple girişi uygulama içi tarayıcıda engellenebilir). Giriş bittikten sonra ◀ Panel ile geri dön. Farm çalışırken bu ekran sadece mevcut yayını gösterir.</p>
+  </div>
+
+  <div class="card">
+    <h2>Ekran kapalıyken çalışması için</h2>
+    <button class="secondary" onclick="App.batterySettings()">Pil optimizasyonunu kapat</button>
+    <button class="secondary" onclick="App.appSettings()">Uygulama ayarlarını aç</button>
+    <ol>
+      <li>Uygulama ayarları → <b>Pil tasarrufu</b> → <b>Kısıtlama yok</b></li>
+      <li><b>Otomatik başlatma</b>yı aç</li>
+      <li>Son uygulamalar ekranında uygulamanın kartını aşağı çekip <b>kilitle</b></li>
+      <li>Bildirim iznini ver; "Arka plan izleme" bildirimi kapalı olmamalı</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Tanılama (sandık / ödül günlüğü)</h2>
+    <p class="note" style="margin-top:6px">Günlük sandık özelliği için Kick'in hangi isteği kullandığını yakalar.</p>
+    <ol>
+      <li>Aşağıdan <b>Kick'i aç (gelişmiş)</b>'e bas</li>
+      <li>Kick'te sandık simgesine dokun, paneli aç, biraz bekle</li>
+      <li><b>◀ Panel</b> ile dön, <b>Günlüğü yenile</b> → <b>Kopyala</b> ve Claude'a yapıştır</li>
+    </ol>
+    <button class="secondary" onclick="App.openKick('https://kick.com/')">Kick'i aç (gelişmiş)</button>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="secondary small" style="flex:1" onclick="readNet()">Günlüğü yenile</button>
+      <button class="secondary small" style="flex:1" onclick="App.copy(App.getNetLog())">Kopyala</button>
+      <button class="danger small" style="flex:1" onclick="App.clearNetLog();readNet()">Temizle</button>
+    </div>
+    <pre id="net">—</pre>
+  </div>
+
+  <p class="note" style="text-align:center">Resmi Kick uygulaması değildir. Sahte izleme olayı veya ödül isteği üretmez; yalnızca yayını gerçekten oynatır.</p>
 </section>
 
-<section class="card">
-  <div class="row"><div class="kicker" style="margin:0">Kick'ten ilerleme</div><span id="dat" class="pill off">veri yok</span></div>
-  <button class="secondary" onclick="refreshDrops()">Kick'ten yenile</button>
-  <div id="drops"></div>
-  <details><summary>Ham yanıt (doğrulama için)</summary><pre id="raw">—</pre></details>
-  <p class="note">Veriler Kick'in kendi sunucusundan, senin oturumunla çekilir. Alınamazsa sebep burada yazar; tahmin gösterilmez. Çalışırken 5 dakikada bir otomatik yenilenir.</p>
-</section>
-
-<section class="card">
-  <div class="kicker">Ekran kapalıyken çalışması için (Redmi / MIUI)</div>
-  <button class="secondary" onclick="App.batterySettings()">Pil optimizasyonunu kapat</button>
-  <button class="secondary" onclick="App.appSettings()">Uygulama ayarlarını aç</button>
-  <ol>
-    <li>Uygulama ayarları → <b>Pil tasarrufu</b> → <b>Kısıtlama yok</b></li>
-    <li><b>Otomatik başlatma</b>yı aç</li>
-    <li>Son uygulamalar ekranında bu uygulamanın kartını aşağı çekip <b>kilitle</b></li>
-    <li>Bildirim iznini ver; "Arka plan izleme" bildirimi kapalı olmamalı</li>
-  </ol>
-</section>
-
-<p class="note" style="text-align:center">Resmi Kick uygulaması değildir. Sahte izleme olayı veya ödül isteği üretmez; yalnızca yayını gerçekten oynatır.</p>
 </main>
 
+<nav>
+  <button id="n-farm" class="on" onclick="show('farm')"><b>🌾</b>Farm</button>
+  <button id="n-drops" onclick="show('drops')"><b>🎁</b>Drops</button>
+  <button id="n-set" onclick="show('set')"><b>⚙️</b>Ayarlar</button>
+</nav>
+
 <script>
-var st=null, channels=[];
+var st=null, channels=[], filt='active', lastAt=0, lastData=null;
 function $(i){return document.getElementById(i)}
 function fmt(ms){var s=Math.floor(ms/1000);function p(n){return (n<10?'0':'')+n}return p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60)}
-function pill(el,txt,cls){el.textContent=txt;el.className='pill '+cls}
+function pill(el,txt,cls){el.textContent=txt;el.className='pill '+(cls||'')}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
 
+// ---------- sekmeler ----------
+function show(t){
+  ['farm','drops','set'].forEach(function(k){$('tab-'+k).hidden=(k!==t);$('n-'+k).className=(k===t?'on':'')});
+  try{localStorage.setItem('tab',t)}catch(e){}
+  window.scrollTo(0,0);
+  if(t==='drops'){var at=App.getDropsAt();if(!at||Date.now()-at>120000)refreshDrops();else readDrops(true)}
+  if(t==='set')readNet();
+}
+
+// ---------- farm ----------
 function poll(){
   try{st=JSON.parse(App.getState())}catch(e){return}
   var run=st.running;
@@ -107,6 +175,7 @@ function poll(){
   $('go').textContent=run?'Durdur':'Başlat';
   $('go').className=run?'danger':'primary';
   pill($('acc'),st.loggedIn?'Oturum çerezi bulundu':'Oturum bulunamadı',st.loggedIn?'':'warn');
+  renderList();
 }
 function toggle(){
   if(st&&st.running){App.stop()}
@@ -117,7 +186,7 @@ function toggle(){
   setTimeout(poll,600);
 }
 
-function loadChannels(){try{channels=JSON.parse(App.getChannels())}catch(e){channels=[]}renderList()}
+function loadChannels(){try{channels=JSON.parse(App.getChannels())}catch(e){channels=[]}renderList();renderFinderButtons()}
 window.onChannels=loadChannels;
 function save(){App.saveChannels(JSON.stringify(channels));loadChannels()}
 function addSlug(){
@@ -125,26 +194,36 @@ function addSlug(){
   if(!/^[A-Za-z0-9_\-]{1,40}$/.test(v)){alert('Geçerli bir kullanıcı adı yaz.');return}
   App.addChannel(v);$('slug').value='';loadChannels();
 }
+function inQueue(s){return channels.some(function(c){return c.toLowerCase()===String(s).toLowerCase()})}
+function addCh(s){App.addChannel(s);loadChannels()}
+var lastListKey='';
 function renderList(){
+  var run=st&&st.running, off=(st&&st.offlineList)||[];
+  var key=JSON.stringify([channels,run,st&&st.channel,off]);
+  if(key===lastListKey)return; lastListKey=key;
+  $('qcount').textContent=channels.length;
   var l=$('list');l.textContent='';
-  if(!channels.length){var e=document.createElement('div');e.className='note';e.textContent='Henüz yayın yok.';l.appendChild(e);return}
+  if(!channels.length){l.appendChild(el('div','note','Henüz yayın yok. Yukarıya yaz ya da Drops sekmesinden bul.'));return}
   channels.forEach(function(c,i){
-    var d=document.createElement('div');d.className='ch';
-    var n=document.createElement('span');n.className='i';n.textContent=(i+1)+'.';
-    var t=document.createElement('span');t.className='n';t.textContent=c;
-    var up=document.createElement('button');up.className='secondary small';up.textContent='↑';up.disabled=i===0;
+    var d=el('div','ch');
+    d.appendChild(el('span','i',(i+1)+'.'));
+    d.appendChild(el('span','n',c));
+    if(run){
+      if(st.channel===c) d.appendChild(el('span','pill','İzleniyor'));
+      else if(off.indexOf(c)>=0) d.appendChild(el('span','pill bad','Çevrimdışı'));
+      else d.appendChild(el('span','pill off','Sırada'));
+    }
+    var up=el('button','secondary small','↑');up.disabled=i===0;
     up.onclick=function(){var x=channels[i];channels[i]=channels[i-1];channels[i-1]=x;save()};
-    var rm=document.createElement('button');rm.className='danger small';rm.textContent='✕';
+    var rm=el('button','danger small','✕');
     rm.onclick=function(){channels.splice(i,1);save()};
-    d.appendChild(n);d.appendChild(t);d.appendChild(up);d.appendChild(rm);l.appendChild(d);
+    d.appendChild(up);d.appendChild(rm);l.appendChild(d);
   });
 }
 
-// ---- Kick'ten gelen ilerleme (tahmin yok; yalnizca sunucu yaniti) ----
-var lastAt=0;
-function refreshDrops(){pill($('dat'),'isteniyor…','warn');App.refreshDrops();var n=0;var iv=setInterval(function(){readDrops();if(App.getDropsAt()>lastAt||++n>20)clearInterval(iv)},1500)}
+// ---------- drops ----------
+function num(v){return typeof v==='number'&&isFinite(v)}
 function pickPct(o){
-  function num(v){return typeof v==='number'&&isFinite(v)}
   if(num(o.progress))return {pct:o.progress<=1?o.progress*100:o.progress};
   if(num(o.percentage))return {pct:o.percentage};
   if(num(o.percent))return {pct:o.percent};
@@ -153,56 +232,176 @@ function pickPct(o){
   if(num(cur)&&num(req)&&req>0)return {pct:cur/req*100,cur:cur,req:req};
   return null;
 }
-function walk(o,out,seen){
-  if(Array.isArray(o)){o.forEach(function(x){walk(x,out,seen)});return}
+function isCamp(o){return o&&typeof o==='object'&&!Array.isArray(o)&&typeof o.name==='string'&&(Array.isArray(o.rewards)||(o.category&&typeof o.category==='object'))&&(o.id||o.ends_at||o.starts_at)}
+function findCamps(o,out){
+  if(Array.isArray(o)){o.forEach(function(x){findCamps(x,out)});return}
   if(o&&typeof o==='object'){
-    var name=o.name||o.title||o.campaign_name||(o.reward&&o.reward.name);
-    var p=pickPct(o);
-    if(name&&p&&!seen[name]){seen[name]=1;out.push({name:String(name),pct:Math.max(0,Math.min(100,p.pct)),cur:p.cur,req:p.req})}
-    Object.keys(o).forEach(function(k){walk(o[k],out,seen)});
+    if(isCamp(o)){out.push(o);return}
+    Object.keys(o).forEach(function(k){findCamps(o[k],out)});
   }
 }
-function readDrops(){
-  var raw=App.getDrops();var at=App.getDropsAt();
-  var box=$('drops');
-  if(!raw||at===lastAt){if(!raw&&at===0){}return}
-  lastAt=at;
-  var d;try{d=JSON.parse(raw)}catch(e){return}
-  box.textContent='';
-  var items=[],camps=[],errs=[];
+function slugOf(x){
+  if(!x)return '';
+  var s=typeof x==='string'?x:(x.slug||x.username||x.channel_slug||(x.channel&&(x.channel.slug||x.channel.username))||'');
+  return /^[A-Za-z0-9_\-]{1,40}$/.test(s)?s:'';
+}
+function addReward(m,rw){
+  if(!rw||typeof rw!=='object')return;
+  var key=rw.id||rw.name;if(!key)return;
+  var r=m.rmap[key];
+  if(!r){r=m.rmap[key]={name:rw.name||String(key),img:rw.image_url||rw.image||'',pct:null};m.rewards.push(r)}
+  var p=pickPct(rw);
+  if(p){r.pct=Math.max(0,Math.min(100,p.pct));if(p.req){r.cur=p.cur;r.req=p.req}}
+  else if(rw.claimed===true||rw.is_claimed===true)r.pct=100;
+}
+function build(d){
+  var map={},order=[],errs=[];
   (d.results||[]).forEach(function(r){
-    if(r.status!==200){errs.push(r.url.replace('https://','')+' → '+(r.status||r.error||'hata'));return}
-    var j;try{j=JSON.parse(r.body)}catch(e){errs.push(r.url.replace('https://','')+' → JSON değil');return}
-    if(/progress/.test(r.url))walk(j,items,{});
-    else walk2(j,camps);
+    var tag=/progress/.test(r.url)?'progress':'campaigns';
+    if(r.status!==200){errs.push(r.url.replace('https://web.kick.com','')+' → '+(r.status||r.error||'hata'));return}
+    var j;try{j=JSON.parse(r.body)}catch(e){errs.push(r.url.replace('https://web.kick.com','')+' → JSON değil');return}
+    var cs=[];findCamps(j,cs);
+    cs.forEach(function(c){
+      var key=c.id||c.name,m=map[key];
+      if(!m){m=map[key]={id:key,name:c.name,rewards:[],rmap:{},channels:[],prog:false};order.push(m)}
+      if(c.category&&typeof c.category==='object')m.cat=c.category;
+      if(c.organization&&typeof c.organization==='object')m.org=c.organization;
+      if(c.ends_at)m.ends=c.ends_at;if(c.starts_at)m.starts=c.starts_at;if(c.status)m.status=String(c.status);
+      if(tag==='progress')m.prog=true;
+      (c.rewards||[]).forEach(function(rw){addReward(m,rw)});
+      (Array.isArray(c.channels)?c.channels:[]).forEach(function(x){var s=slugOf(x);if(s&&m.channels.indexOf(s)<0)m.channels.push(s)});
+    });
   });
-  items.forEach(function(it){
-    var e=document.createElement('div');e.className='item';
-    var b=document.createElement('b');b.textContent=it.name;e.appendChild(b);
-    var s=document.createElement('div');s.className='muted';s.style.fontSize='13px';
-    s.textContent='%'+it.pct.toFixed(1)+(it.req?(' ('+it.cur+' / '+it.req+')'):'');e.appendChild(s);
-    var bar=document.createElement('div');bar.className='bar';var i=document.createElement('i');i.style.width=it.pct+'%';bar.appendChild(i);e.appendChild(bar);
-    box.appendChild(e);
-  });
-  if(!items.length&&camps.length){
-    camps.forEach(function(c){var e=document.createElement('div');e.className='item';var b=document.createElement('b');b.textContent=c;e.appendChild(b);box.appendChild(e)});
-  }
-  if(!items.length&&!camps.length){var e=document.createElement('div');e.className='note';e.textContent='Kick yanıtından ilerleme okunamadı'+(errs.length?': '+errs.join('; '):'.')+' Resmî sayfayı "Drop kampanyalarını gör" ile kontrol et.';box.appendChild(e)}
-  else if(errs.length){var e2=document.createElement('div');e2.className='note';e2.textContent='Alınamayan: '+errs.join('; ');box.appendChild(e2)}
-  pill($('dat'),new Date(d.at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' · Kick',items.length?'':'warn');
-  $('raw').textContent=JSON.stringify(d.results.map(function(r){return {url:r.url,status:r.status,body:(r.body||r.error||'').slice(0,4000)}}),null,1);
+  return {camps:order,errs:errs};
 }
-function walk2(o,out){
-  if(Array.isArray(o)){o.forEach(function(x){walk2(x,out)});return}
-  if(o&&typeof o==='object'){
-    if(o.name&&(o.rewards||o.category)){
-      var cat=o.category&&(o.category.name||o.category)||'';
-      out.push(o.name+(cat&&typeof cat==='string'?' · '+cat:''));
-    }
-    Object.keys(o).forEach(function(k){walk2(o[k],out)});
+function state(m){
+  var now=Date.now(),e=m.ends?Date.parse(m.ends):NaN,s=m.starts?Date.parse(m.starts):NaN;
+  if(m.status&&/^(ended|expired|inactive|finished|closed)$/i.test(m.status))return 'ended';
+  if(!isNaN(e)&&e<now)return 'ended';
+  if(!isNaN(s)&&s>now)return 'soon';
+  return 'active';
+}
+function left(m){
+  var e=m.ends?Date.parse(m.ends):NaN;if(isNaN(e))return '';
+  var ms=e-Date.now();
+  if(ms<=0)return 'Bitti: '+new Date(e).toLocaleDateString('tr-TR');
+  var h=Math.floor(ms/3600000),d=Math.floor(h/24);
+  return d>0?(d+' gün '+(h%24)+' sa kaldı'):(h+' saat kaldı');
+}
+var findReq=0,findTimer=null;
+function renderDrops(){
+  var box=$('camps');box.textContent='';
+  if(!lastData)return;
+  var b=build(lastData);
+  $('derr').textContent=b.errs.length?('Alınamayan: '+b.errs.join('; ')):'';
+  var list=b.camps.filter(function(m){var s=state(m);return filt==='all'||(filt==='active'?(s==='active'||s==='soon'):s==='ended')});
+  var order={active:0,soon:1,ended:2};
+  list.sort(function(a,c){return order[state(a)]-order[state(c)]});
+  if(!list.length){
+    var msg=b.camps.length?'Bu filtrede kampanya yok.':'Kick yanıtından kampanya okunamadı. Ham yanıtı kopyalayıp Claude\'a gönder.';
+    box.appendChild(el('div','note',msg));return;
   }
+  list.forEach(function(m){
+    var c=el('div','card'),top=el('div','camp');
+    var img=el('img');if(m.cat&&m.cat.image_url){img.src=m.cat.image_url;img.referrerPolicy='no-referrer';img.alt=''}else img.style.visibility='hidden';
+    top.appendChild(img);
+    var t=el('div','t');t.appendChild(el('b','',m.name));
+    var sub=[m.cat&&m.cat.name,m.org&&m.org.name].filter(Boolean).join(' · ');
+    if(sub)t.appendChild(el('div','muted',sub)).style.fontSize='13px';
+    var s=state(m);
+    var pl=el('span','pill '+(s==='active'?'':(s==='soon'?'warn':'off')),s==='active'?'Aktif':(s==='soon'?'Yakında':'Bitti'));
+    var tl=left(m);var r2=el('div','');r2.style.marginTop='6px';r2.appendChild(pl);
+    if(tl){var x=el('span','muted',' '+tl);x.style.fontSize='12px';r2.appendChild(x)}
+    t.appendChild(r2);top.appendChild(t);c.appendChild(top);
+    if(m.rewards.length){
+      m.rewards.forEach(function(r){
+        var w=el('div','rw'),r1=el('div','r1');
+        r1.appendChild(el('span','',r.name));
+        r1.appendChild(el('span','',r.pct===null?'ilerleme yok':('%'+r.pct.toFixed(1)+(r.req?' ('+r.cur+'/'+r.req+')':''))));
+        w.appendChild(r1);
+        if(r.pct!==null){var bar=el('div','bar'),i=el('i');i.style.width=r.pct+'%';bar.appendChild(i);w.appendChild(bar)}
+        c.appendChild(w);
+      });
+    }
+    var chips=el('div','chips');
+    if(m.cat&&m.cat.slug){
+      var fb=el('button','primary small','Canlı yayın bul');
+      fb.onclick=function(){startFind(m.cat.slug,m.cat.name||m.name)};
+      chips.appendChild(fb);
+    }
+    m.channels.slice(0,12).forEach(function(sl){
+      var cb=el('button','secondary small',inQueue(sl)?('✓ '+sl):('＋ '+sl));cb.dataset.slug=sl;cb.disabled=inQueue(sl);
+      cb.onclick=function(){addCh(sl)};chips.appendChild(cb);
+    });
+    if(chips.childNodes.length)c.appendChild(chips);
+    box.appendChild(c);
+  });
+}
+document.getElementById('seg').addEventListener('click',function(e){
+  var f=e.target&&e.target.dataset&&e.target.dataset.f;if(!f)return;
+  filt=f;[].forEach.call(document.querySelectorAll('#seg button'),function(b){b.className=(b.dataset.f===f?'on':'')});
+  renderDrops();
+});
+function refreshDrops(){
+  pill($('dat'),'isteniyor…','warn');App.refreshDrops();
+  var n=0,iv=setInterval(function(){readDrops();if(App.getDropsAt()>lastAt||++n>20)clearInterval(iv)},1500);
+}
+function readDrops(force){
+  var raw=App.getDrops(),at=App.getDropsAt();
+  if(!raw){return}
+  if(at===lastAt&&!force)return;
+  lastAt=at;
+  try{lastData=JSON.parse(raw)}catch(e){return}
+  pill($('dat'),new Date(lastData.at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' · Kick','');
+  $('raw').textContent=JSON.stringify((lastData.results||[]).map(function(r){return {url:r.url,status:r.status,body:(r.body||r.error||'').slice(0,3000)}}),null,1);
+  renderDrops();
+}
+
+// ---------- yayin bulucu ----------
+function startFind(slug,name){
+  $('finder').hidden=false;
+  $('ftitle').textContent=(name||slug)+' · canlı yayınlar';
+  $('fstat').textContent='Aranıyor… (10–20 sn sürebilir)';
+  $('flist').textContent='';
+  findReq=Date.now();App.findStreams(slug);
+  clearInterval(findTimer);var n=0;
+  findTimer=setInterval(function(){
+    n++;
+    if(App.getStreamsAt()>findReq){clearInterval(findTimer);showStreams()}
+    else if(n>45){clearInterval(findTimer);$('fstat').textContent='Zaman aşımı. Tekrar dene.'}
+  },1000);
+  $('finder').scrollIntoView();
+}
+var lastStreams=[];
+function showStreams(){
+  var d;try{d=JSON.parse(App.getStreams())}catch(e){$('fstat').textContent='Okunamadı.';return}
+  lastStreams=d.list||[];
+  $('fstat').textContent=lastStreams.length?'Kategori sayfasından bulundu (en iyi çaba, en üstteki en kalabalık olma eğilimindedir). Eklemeden önce yayının canlı olduğundan emin ol.':'Yayın bulunamadı (sayfa okunamadı). Ayarlar → Kick\'i aç ile elle seçebilirsin.';
+  renderFinderButtons();
+}
+function renderFinderButtons(){
+  var l=$('flist');if(!l)return;l.textContent='';
+  lastStreams.forEach(function(s){
+    var d=el('div','fs'),n=el('div','n');n.appendChild(el('b','',s.slug));
+    if(s.text)n.appendChild(el('small','',s.text));
+    d.appendChild(n);
+    var b=el('button',inQueue(s.slug)?'secondary small':'primary small',inQueue(s.slug)?'✓ Eklendi':'＋ Ekle');
+    b.disabled=inQueue(s.slug);b.onclick=function(){addCh(s.slug)};
+    d.appendChild(b);l.appendChild(d);
+  });
+}
+
+// ---------- tanilama ----------
+function readNet(){
+  var a;try{a=JSON.parse(App.getNetLog())}catch(e){a=[]}
+  if(!a.length){$('net').textContent='Henüz kayıt yok.';return}
+  $('net').textContent=a.map(function(x){
+    return new Date(x.t).toLocaleTimeString('tr-TR')+' '+x.m+' '+x.s+' '+x.u+(x.b?'\n  '+x.b.slice(0,300):'');
+  }).join('\n');
 }
 
 loadChannels();poll();readDrops();
+var t0='farm';try{t0=localStorage.getItem('tab')||'farm'}catch(e){}
+show(['farm','drops','set'].indexOf(t0)>=0?t0:'farm');
 setInterval(poll,1500);setInterval(readDrops,5000);
 </script></body></html>

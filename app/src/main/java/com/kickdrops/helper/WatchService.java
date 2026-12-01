@@ -17,7 +17,12 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 
+import org.json.JSONArray;
+
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Ekran kapaliyken de yayini oynatmaya devam eden on plan servisi.
@@ -33,6 +38,8 @@ public class WatchService extends Service {
     private static final int ID_ALERT = 2;
     private static final long TICK_MS = 5000L;
     private static final long DROPS_EVERY_MS = 5 * 60 * 1000L;
+    /** Cevrimdisi bulunan yayin bu sure boyunca siradan atlanir, sonra tekrar denenir. */
+    private static final long OFFLINE_MEMORY_MS = 10 * 60 * 1000L;
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private PowerManager.WakeLock wl;
@@ -41,8 +48,9 @@ public class WatchService extends Service {
 
     private String[] chans = new String[0];
     private int idx;
-    private int cycles;
     private int reloads;
+    private int failStreak;
+    private final Map<String, Long> offlineAt = new HashMap<>();
     private long badSince;
     private long lastDrops;
     private String lastNotifText = "";
@@ -102,9 +110,10 @@ public class WatchService extends Service {
         h.removeCallbacksAndMessages(null);
         chans = c;
         idx = resumed ? Math.max(0, Math.min(Store.activeIdx(this), c.length - 1)) : 0;
-        cycles = 0;
+        failStreak = 0;
         reloads = 0;
         badSince = 0;
+        offlineAt.clear();
         lastDrops = System.currentTimeMillis();
 
         State.reset();
@@ -140,21 +149,23 @@ public class WatchService extends Service {
             long now = System.currentTimeMillis();
             KickWeb kw = KickWeb.get(WatchService.this);
             kw.web.resumeTimers();
+            syncChannels();
 
             boolean ok = State.progressing && now - State.lastReport < 20000L;
             if (ok) {
                 badSince = 0;
                 reloads = 0;
+                failStreak = 0;
                 State.msg = "Oynatıcı ilerliyor";
             } else {
                 if (badSince == 0) badSince = now;
                 long bad = now - badSince;
-                if (State.offline && bad > 30000L) {
-                    advance("Yayın çevrimdışı: " + State.channel);
+                if (State.offline && bad > 20000L) {
+                    advance("Yayın bitti/çevrimdışı: " + State.channel, true);
                 } else if (bad > 45000L * (reloads + 1)) {
                     reloads++;
                     if (reloads >= 4) {
-                        advance("Oynatıcı kurtarılamadı: " + State.channel);
+                        advance("Oynatıcı kurtarılamadı: " + State.channel, false);
                     } else {
                         State.msg = "Takıldı, yeniden yükleniyor (" + reloads + ")";
                         kw.reloadStream();
@@ -175,20 +186,66 @@ public class WatchService extends Service {
         }
     };
 
-    private void advance(String why) {
-        idx++;
-        if (idx >= chans.length) {
-            idx = 0;
-            cycles++;
+    private boolean isOff(String slug) {
+        Long t = offlineAt.get(slug);
+        return t != null && System.currentTimeMillis() - t < OFFLINE_MEMORY_MS;
+    }
+
+    private void publishOffline() {
+        JSONArray a = new JSONArray();
+        for (String c : chans) if (isOff(c)) a.put(c);
+        State.offlineList = a.toString();
+    }
+
+    /** Kullanici uygulamadan sirayi degistirdiyse (ekle/sil/yeniden sirala) calisirken uygular. */
+    private void syncChannels() {
+        String[] now = Store.channels(this);
+        if (now.length == 0 || Arrays.equals(now, chans)) {
+            publishOffline();
+            return;
         }
-        if (cycles >= 2) {
+        String cur = idx < chans.length ? chans[idx] : "";
+        int ni = -1;
+        for (int i = 0; i < now.length; i++) if (now[i].equals(cur)) ni = i;
+        chans = now;
+        State.total = now.length;
+        if (ni >= 0) {
+            idx = ni;
+            State.idx = idx;
+            Store.setActive(this, chans, idx);
+        } else {
+            if (idx >= chans.length) idx = 0;
+            badSince = 0;
+            reloads = 0;
+            loadCurrent();
+        }
+        publishOffline();
+    }
+
+    private void advance(String why, boolean markOffline) {
+        if (markOffline && !State.channel.isEmpty()) offlineAt.put(State.channel, System.currentTimeMillis());
+        failStreak++;
+        if (failStreak >= Math.max(2, chans.length * 2)) {
             shutdown(true, why + " — tüm yayınlar denendi");
             return;
         }
+        int n = chans.length;
+        int next = -1;
+        for (int k = 1; k <= n; k++) {
+            int c = (idx + k) % n;
+            if (!isOff(chans[c])) {
+                next = c;
+                break;
+            }
+        }
+        if (next < 0) next = (idx + 1) % n; // hepsi cevrimdisi: sirayla yeniden dene
+        boolean same = next == idx;
+        idx = next;
         badSince = 0;
         reloads = 0;
-        State.msg = why + " → sıradaki yayına geçildi";
-        notifyAlert("Yayın değişti", why + ". Sıradaki: " + chans[idx]);
+        publishOffline();
+        State.msg = same ? why + " → yeniden deneniyor" : why + " → sıradaki yayına geçildi";
+        if (!same) notifyAlert("Yayın değişti", why + ". Şimdi: " + chans[idx]);
         loadCurrent();
     }
 

@@ -12,6 +12,43 @@
     });
   } catch (e) {}
 
+
+  // Tanilama: sandik/odul/gunluk gibi ilgili ag isteklerini kaydet (yalnizca URL, durum, kisa govde).
+  try {
+    var RX = /chest|reward|daily|gift|kicks|loyalty|inventory|claim/i;
+    var nlog = function (u, st, m, body) {
+      try { KickBridge.netlog(JSON.stringify({ u: String(u).slice(0, 300), s: st, m: m || 'GET', b: (body || '').slice(0, 900), t: Date.now() })); } catch (e) {}
+    };
+    var _f = window.fetch;
+    if (_f) {
+      window.fetch = function () {
+        var a = arguments, u = '';
+        try { u = (typeof a[0] === 'string') ? a[0] : ((a[0] && a[0].url) || ''); } catch (e) {}
+        var p = _f.apply(this, a);
+        if (RX.test(u)) {
+          p.then(function (r) {
+            r.clone().text().then(function (t) { nlog(u, r.status, (a[1] && a[1].method) || 'GET', t); }).catch(function () { nlog(u, r.status, 'GET', ''); });
+          }).catch(function () {});
+        }
+        return p;
+      };
+    }
+    var _o = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (m, u) {
+      var x = this;
+      x.__u = u; x.__m = m;
+      x.addEventListener('loadend', function () {
+        try {
+          if (RX.test(String(x.__u))) {
+            var t = (x.responseType === '' || x.responseType === 'text') ? x.responseText : '';
+            nlog(x.__u, x.status, x.__m, t);
+          }
+        } catch (e) {}
+      });
+      return _o.apply(this, arguments);
+    };
+  } catch (e) {}
+
   var last = { t: -1, ts: 0 };
   var qTries = 0, qDone = '';
 
@@ -69,6 +106,7 @@
       r.t = v.currentTime;
       r.w = v.videoWidth;
       r.h = v.videoHeight;
+      if (v.ended) r.offline = true; // yayin bitti: sirada sonraki kanala gecilsin
       // Gercek ilerleme: currentTime, gecen duvar saatinin en az yarisi kadar artmis olmali.
       r.progressing = !v.paused && last.t >= 0 && (v.currentTime - last.t) >= ((now - last.ts) / 1000) * 0.5;
       last.t = v.currentTime;

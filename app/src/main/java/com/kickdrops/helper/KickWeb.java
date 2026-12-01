@@ -15,12 +15,17 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.util.ArrayDeque;
 
 /**
  * Tek ve kalici Kick WebView'i. Hem giris/gezinme icin hem de arka plandaki
  * yayin oynatma icin kullanilir. Activity kapansa bile servis bunu canli tutar.
+ * Ikinci bir gorunmez WebView, kategori sayfalarindan canli yayin bulmak icindir.
  * Tum cagrilar ana (UI) thread'den yapilmalidir.
  */
 public final class KickWeb {
@@ -32,13 +37,26 @@ public final class KickWeb {
     }
 
     final WebView web;
+    private final Context ctx;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final String inject;
+    private final String scrapeJs;
     private volatile String host = "";
-    private boolean pendingDrops;
+    private String pendingJs;
     volatile String dropsJson = "";
     volatile long dropsAt;
     private String streamUrl = "";
+
+    // yayin bulucu
+    private WebView scraper;
+    private volatile String scrapeHost = "";
+    private String scrapeSlug = "";
+    private int scrapeStage;
+    volatile String streamsJson = "";
+    volatile long streamsAt;
+
+    // tanilama: ilgili ag isteklerinin halka tamponu
+    private final ArrayDeque<String> net = new ArrayDeque<>();
 
     /** Pencere gorunmez olsa bile sayfa/oynatici "gorunur" kalsin (arka plan oynatma icin). */
     static final class AlwaysVisibleWebView extends WebView {
@@ -54,7 +72,9 @@ public final class KickWeb {
 
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
     private KickWeb(Context c) {
+        ctx = c;
         inject = readAsset(c, "inject.js");
+        scrapeJs = readAsset(c, "scrape.js");
         web = new AlwaysVisibleWebView(c);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -62,8 +82,7 @@ public final class KickWeb {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
-        // "wv" isareti bazi giris sayfalarinda sorun cikarir; normal mobil Chrome gibi gorun.
-        s.setUserAgentString(s.getUserAgentString().replace("; wv", "").replace("Version/4.0 ", ""));
+        s.setUserAgentString(cleanUa(s.getUserAgentString()));
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
@@ -82,9 +101,10 @@ public final class KickWeb {
                 host = hostOf(url);
                 if (isKick(host)) {
                     v.evaluateJavascript(inject, null);
-                    if (pendingDrops) {
-                        pendingDrops = false;
-                        main.postDelayed(KickWeb.this::fetchDropsNow, 1500);
+                    if (pendingJs != null) {
+                        final String js = pendingJs;
+                        pendingJs = null;
+                        main.postDelayed(() -> web.evaluateJavascript(js, null), 1500);
                     }
                 }
                 CookieManager.getInstance().flush();
@@ -96,6 +116,11 @@ public final class KickWeb {
                 return !("https".equals(sch) || "http".equals(sch));
             }
         });
+    }
+
+    private static String cleanUa(String ua) {
+        // "wv" isareti bazi giris sayfalarinda sorun cikarir; normal mobil Chrome gibi gorun.
+        return ua.replace("; wv", "").replace("Version/4.0 ", "");
     }
 
     private static String hostOf(String url) {
@@ -149,16 +174,16 @@ public final class KickWeb {
 
     /** Kick'in kendi API'sinden kampanya/ilerleme verisini ister (oturum cerezleri ile). */
     void fetchDrops() {
-        if (isKick(host)) {
-            fetchDropsNow();
-        } else {
-            pendingDrops = true;
-            web.loadUrl("https://kick.com/");
-        }
+        runOnKick("window.__kdhDrops&&window.__kdhDrops()");
     }
 
-    private void fetchDropsNow() {
-        web.evaluateJavascript("window.__kdhDrops&&window.__kdhDrops()", null);
+    private void runOnKick(String js) {
+        if (isKick(host)) {
+            web.evaluateJavascript(js, null);
+        } else {
+            pendingJs = pendingJs == null ? js : pendingJs + ";" + js;
+            web.loadUrl("https://kick.com/");
+        }
     }
 
     boolean hasSessionCookie() {
@@ -168,6 +193,81 @@ public final class KickWeb {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    void logout() {
+        CookieManager cm = CookieManager.getInstance();
+        cm.removeAllCookies(null);
+        cm.flush();
+    }
+
+    // ---- yayin bulucu (kategori sayfasindan, gorunmez WebView) ----
+
+    @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
+    private void ensureScraper() {
+        if (scraper != null) return;
+        scraper = new WebView(ctx);
+        WebSettings s = scraper.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setUserAgentString(cleanUa(s.getUserAgentString()));
+        CookieManager.getInstance().setAcceptThirdPartyCookies(scraper, true);
+        scraper.addJavascriptInterface(new ScrapeBridge(), "ScrapeBridge");
+        scraper.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView v, String url, Bitmap favicon) {
+                scrapeHost = hostOf(url);
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                scrapeHost = hostOf(url);
+                if (isKick(scrapeHost)) v.evaluateJavascript(scrapeJs, null);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                String sch = r.getUrl().getScheme();
+                return !("https".equals(sch) || "http".equals(sch));
+            }
+        });
+        // Ekrana bagli degil; sayfa duzeni olussun diye boyut ver.
+        scraper.measure(
+                View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY));
+        scraper.layout(0, 0, 1080, 1920);
+    }
+
+    void findStreams(String categorySlug) {
+        if (!Store.validSlug(categorySlug)) return;
+        ensureScraper();
+        scrapeSlug = categorySlug;
+        scrapeStage = 0;
+        streamsJson = "";
+        streamsAt = 0;
+        scraper.loadUrl("https://kick.com/category/" + categorySlug);
+    }
+
+    // ---- tanilama gunlugu ----
+
+    synchronized String netLog() {
+        JSONArray a = new JSONArray();
+        for (String s : net) {
+            try {
+                a.put(new JSONObject(s));
+            } catch (Exception ignored) {
+            }
+        }
+        return a.toString();
+    }
+
+    synchronized void clearNetLog() {
+        net.clear();
+    }
+
+    private synchronized void addNet(String json) {
+        net.addLast(json);
+        while (net.size() > 60) net.removeFirst();
     }
 
     public final class Bridge {
@@ -185,6 +285,32 @@ public final class KickWeb {
             if (!trusted()) return;
             dropsJson = json;
             dropsAt = System.currentTimeMillis();
+        }
+
+        @JavascriptInterface
+        public void netlog(String json) {
+            if (trusted() && json != null && json.length() < 4000) addNet(json);
+        }
+    }
+
+    public final class ScrapeBridge {
+        @JavascriptInterface
+        public void streams(String json) {
+            if (!isKick(scrapeHost)) return;
+            try {
+                JSONObject o = new JSONObject(json);
+                JSONArray list = o.optJSONArray("list");
+                boolean empty = list == null || list.length() == 0;
+                if (empty && scrapeStage == 0) {
+                    scrapeStage = 1; // alternatif adres dene
+                    main.post(() -> scraper.loadUrl("https://kick.com/categories/" + scrapeSlug));
+                    return;
+                }
+                o.put("slug", scrapeSlug);
+                streamsJson = o.toString();
+                streamsAt = System.currentTimeMillis();
+            } catch (Exception ignored) {
+            }
         }
     }
 }
