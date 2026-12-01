@@ -1,0 +1,62 @@
+# Kick Drops Yardımcısı (Android) v2.0
+
+Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
+Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
+
+## Nasıl çalışır
+
+- **Ön plan servisi** (kalıcı bildirim + wake lock + Wi-Fi lock) uygulamayı canlı tutar.
+- Kick yayını gerçek bir WebView'de oynatılır: **sessiz**, ekranda görünmez (2×2 px), en düşük kaliteye ayarlanmaya çalışılır. Telefonu normal kullanabilirsin.
+- Oynatıcı her 5 saniyede doğrulanır (video gerçekten ilerliyor mu, gerçek çözünürlük ne). Takılırsa yayın yeniden yüklenir; ağ giderse geri gelince devam eder; yayın kapanırsa listedeki sıradaki yayına geçer; hepsi başarısız olursa **bildirimle durur**.
+- **Sahte izleme olayı, sahte istek veya ödül API'sine müdahale yoktur.** Uygulama yalnızca yayını gerçekten oynatır.
+
+## İlerleme doğrulaması (dürüst sınırlar)
+
+| Gösterilen | Anlamı |
+|---|---|
+| Oynatıcı doğrulamalı süre | Oynatıcının gerçekten ilerlediği saniyeler. **Kick'in onayladığı Drop süresi değildir.** |
+| Kick'ten ilerleme | Kick'in kendi sunucusundan, senin oturumunla çekilen yanıt. Okunamazsa sebep yazılır, tahmin gösterilmez. Ham yanıt da görülebilir. |
+
+Kick'in Drop uç noktaları resmi olarak belgelenmiş değildir; alan adları değişirse "Kick'ten ilerleme" okunamayabilir. Bu durumda **Drop kampanyalarını gör** düğmesi ile resmî sayfadan kontrol et.
+
+## Kurulum (APK)
+
+1. GitHub'da bu reponun **Releases** sayfasını aç, en son `KickDropsHelper.apk` dosyasını telefondan indir.
+   (Alternatif: **Actions → Build Android APK → son çalışma → Artifacts**.)
+2. APK'ya dokun → "Bilinmeyen kaynaklardan kuruluma izin ver" → Kur.
+3. Uygulamayı aç, bildirim iznini ver.
+4. **Kick'i aç / giriş yap** → e-posta ile giriş yap (Google/Apple girişi uygulama içi tarayıcıda engellenebilir).
+5. Bir yayın ekle: **Kick'te yayın seç** / **Drop kampanyalarını gör** → yayına gir → **＋ Bu yayını ekle**. Ya da kullanıcı adını elle yaz.
+6. **Başlat**. Uygulamadan çıkabilir, ekranı kapatabilirsin.
+
+APK her `main` push'unda GitHub Actions ile otomatik derlenir. Aynı sabit imza kullanıldığı için yeni sürüm eskisinin **üstüne** kurulur, oturumun silinmez.
+
+## Ekran kapalıyken çalışması için (MIUI)
+
+1. Uygulama içinden **Pil optimizasyonunu kapat**.
+2. Ayarlar → Uygulamalar → Kick Drops Yardımcısı → **Pil tasarrufu → Kısıtlama yok**.
+3. **Otomatik başlatma** açık.
+4. Son uygulamalar ekranında uygulamanın kartını aşağı çekip **kilitle**.
+5. "Arka plan izleme" bildirimini kapatma.
+
+## Derleme (kendin)
+
+**Android Studio:** klasörü aç → Gradle sync → **Build → Build APK(s)**. (JDK 17, Android SDK 35)
+
+**Komut satırı:** JDK 17 + Android SDK + Gradle 8.9 ile
+```
+gradle assembleDebug
+```
+APK: `app/build/outputs/apk/debug/app-debug.apk`
+
+Sabit imza anahtarını kullanmak istersen: `base64 -d app/kdh.keystore.b64 > app/kdh.keystore` (yoksa varsayılan debug anahtarı kullanılır).
+
+> `app/kdh.keystore.b64` herkese açık repoda duran, yalnızca bu kişisel yan-yükleme için üretilmiş bir anahtardır; Play Store imzası değildir.
+
+## Dosyalar
+
+- `WatchService.java` — ön plan servisi, kilitler, bekçi (takılma/çevrimdışı/ağ kurtarma), bildirimler
+- `KickWeb.java` — kalıcı Kick WebView (oturum + oynatma)
+- `assets/inject.js` — oynatıcı kontrolü, doğrulama raporu, Kick'ten ilerleme isteği
+- `assets/panel.html` — Türkçe arayüz (siyah/yeşil)
+- `MainActivity.java`, `Store.java`, `State.java`

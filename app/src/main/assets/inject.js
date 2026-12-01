@@ -1,0 +1,113 @@
+(function () {
+  if (window.__kdh) return;
+  window.__kdh = true;
+  var pageStart = Date.now();
+
+  // Sayfa "gizli" sanilip oynatici durdurulmasin (ekran kapali / arka plan).
+  try {
+    Object.defineProperty(document, 'hidden', { get: function () { return false; }, configurable: true });
+    Object.defineProperty(document, 'visibilityState', { get: function () { return 'visible'; }, configurable: true });
+    ['visibilitychange', 'webkitvisibilitychange'].forEach(function (n) {
+      document.addEventListener(n, function (e) { e.stopImmediatePropagation(); }, true);
+    });
+  } catch (e) {}
+
+  var last = { t: -1, ts: 0 };
+  var qTries = 0, qDone = '';
+
+  function clickStart() {
+    try {
+      var bs = document.querySelectorAll('button');
+      for (var i = 0; i < bs.length; i++) {
+        var tx = (bs[i].textContent || '').trim();
+        if (/^(start watching|izlemeye başla|izlemeye basla)$/i.test(tx)) { bs[i].click(); return; }
+      }
+    } catch (e) {}
+  }
+
+  // En dusuk kaliteyi secmeye calis (Kick arayuzu degisirse basarisiz olabilir; gercek cozunurluk rapor edilir).
+  function lowQuality() {
+    try {
+      var btns = [].slice.call(document.querySelectorAll('button,[role=button]'));
+      var s = btns.filter(function (b) {
+        return /(settings|ayar|quality|kalite)/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.title || ''));
+      })[0];
+      if (!s) return;
+      s.click();
+      setTimeout(function () {
+        var items = [].slice.call(document.querySelectorAll('button,[role=menuitem],[role=option],li,div'));
+        var q = items.filter(function (i) {
+          var t = (i.textContent || '').trim();
+          return /quality|kalite/i.test(t) && t.length < 30;
+        })[0];
+        if (!q) return;
+        q.click();
+        setTimeout(function () {
+          var opts = [].slice.call(document.querySelectorAll('[role=menuitem],[role=option],button,li')).filter(function (i) {
+            return /^\s*\d{3,4}p/.test(i.textContent || '');
+          });
+          if (opts.length) {
+            opts.sort(function (a, b) { return parseInt(a.textContent, 10) - parseInt(b.textContent, 10); });
+            opts[0].click();
+            qDone = (opts[0].textContent || '').trim().slice(0, 12);
+          }
+        }, 500);
+      }, 500);
+    } catch (e) {}
+  }
+
+  function tick() {
+    var v = document.querySelector('video');
+    var now = Date.now();
+    var r = { found: !!v, url: location.href };
+    if (v) {
+      try { v.muted = true; v.volume = 0; } catch (e) {}
+      if (v.paused && v.readyState >= 2) {
+        try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      }
+      r.paused = v.paused;
+      r.t = v.currentTime;
+      r.w = v.videoWidth;
+      r.h = v.videoHeight;
+      // Gercek ilerleme: currentTime, gecen duvar saatinin en az yarisi kadar artmis olmali.
+      r.progressing = !v.paused && last.t >= 0 && (v.currentTime - last.t) >= ((now - last.ts) / 1000) * 0.5;
+      last.t = v.currentTime;
+      last.ts = now;
+    } else {
+      r.paused = true;
+      r.progressing = false;
+      last.t = -1;
+      if (now - pageStart > 25000 && /offline|çevrimdışı|cevrimdisi/i.test((document.body && document.body.innerText) || '')) {
+        r.offline = true;
+      }
+    }
+    r.quality = qDone;
+    try { KickBridge.report(JSON.stringify(r)); } catch (e) {}
+    clickStart();
+    if (v && !qDone && qTries < 6 && now - pageStart > 8000) { qTries++; lowQuality(); }
+  }
+  setInterval(tick, 5000);
+  setTimeout(tick, 1500);
+
+  // Kick'in kendi API'sinden kampanya / ilerleme verisi (oturum cerezleri ile).
+  window.__kdhDrops = function () {
+    var tok = '';
+    try {
+      var m = document.cookie.match(/(?:^|; )session_token=([^;]*)/);
+      if (m) tok = decodeURIComponent(m[1]);
+    } catch (e) {}
+    var eps = [
+      'https://web.kick.com/api/v1/drops/progress',
+      'https://web.kick.com/api/v1/drops/campaigns'
+    ];
+    Promise.all(eps.map(function (u) {
+      var hd = { 'Accept': 'application/json' };
+      if (tok) hd['Authorization'] = 'Bearer ' + tok;
+      return fetch(u, { credentials: 'include', headers: hd }).then(function (r) {
+        return r.text().then(function (t) { return { url: u, status: r.status, body: t.slice(0, 200000) }; });
+      }).catch(function (e) { return { url: u, status: 0, error: String(e) }; });
+    })).then(function (res) {
+      try { KickBridge.drops(JSON.stringify({ at: Date.now(), results: res })); } catch (e) {}
+    });
+  };
+})();

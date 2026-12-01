@@ -1,0 +1,266 @@
+package com.kickdrops.helper;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+public class MainActivity extends Activity {
+    private static final int GREEN = 0xFF53E39A;
+    private static final int BG = 0xFF101713;
+    private static final Set<String> RESERVED = new HashSet<>(Arrays.asList(
+            "categories", "category", "drops", "search", "browse", "following", "dashboard",
+            "community", "settings", "login", "signup", "terms-of-service", "privacy-policy",
+            "api", "clips", "videos", "subscriptions", "support"));
+
+    private FrameLayout root;
+    private WebView panel;
+    private LinearLayout browse;
+    private LinearLayout bar;
+    private KickWeb kw;
+    private boolean browsing;
+
+    @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        kw = KickWeb.get(this);
+
+        root = new FrameLayout(this);
+        root.setBackgroundColor(BG);
+
+        panel = new WebView(this);
+        panel.setBackgroundColor(BG);
+        WebSettings s = panel.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        panel.addJavascriptInterface(new PanelApi(), "App");
+        panel.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                return true; // panel yalnizca yerel sayfayi gosterir
+            }
+        });
+        root.addView(panel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        browse = new LinearLayout(this);
+        browse.setOrientation(LinearLayout.VERTICAL);
+        browse.setBackgroundColor(BG);
+        bar = buildBar();
+        browse.addView(bar);
+        if (kw.web.getParent() instanceof ViewGroup) {
+            ((ViewGroup) kw.web.getParent()).removeView(kw.web);
+        }
+        browse.addView(kw.web, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(browse);
+        hideBrowse();
+
+        setContentView(root);
+        panel.loadUrl("file:///android_asset/panel.html");
+
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7);
+        }
+    }
+
+    private LinearLayout buildBar() {
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.HORIZONTAL);
+        b.setBackgroundColor(0xFF19231D);
+        b.setPadding(8, 8, 8, 8);
+        b.addView(barBtn("◀ Panel", v -> hideBrowse()));
+        b.addView(barBtn("←", v -> {
+            if (kw.web.canGoBack()) kw.web.goBack();
+        }));
+        b.addView(barBtn("⟳", v -> kw.web.reload()));
+        b.addView(barBtn("＋ Bu yayını ekle", v -> addCurrentChannel()));
+        return b;
+    }
+
+    private Button barBtn(String text, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(13);
+        b.setTextColor(Color.parseColor("#092015"));
+        b.setBackgroundColor(GREEN);
+        b.setOnClickListener(l);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(4, 0, 4, 0);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    /** Kick WebView'i gorunmez (2x2 px) ama pencereye bagli tutar: arka plan oynatma icin. */
+    private void hideBrowse() {
+        browsing = false;
+        bar.setVisibility(View.GONE);
+        browse.setLayoutParams(new FrameLayout.LayoutParams(2, 2, Gravity.BOTTOM | Gravity.END));
+        panel.setVisibility(View.VISIBLE);
+    }
+
+    private void showBrowse(String url) {
+        browsing = true;
+        if (url != null && !State.running) kw.load(url);
+        browse.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        bar.setVisibility(View.VISIBLE);
+    }
+
+    private void addCurrentChannel() {
+        String u = kw.currentUrl();
+        String slug = null;
+        try {
+            Uri uri = Uri.parse(u == null ? "" : u);
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+            List<String> seg = uri.getPathSegments();
+            if ((host.equals("kick.com") || host.equals("www.kick.com")) && seg.size() == 1
+                    && !RESERVED.contains(seg.get(0).toLowerCase())) {
+                slug = seg.get(0);
+            }
+        } catch (Exception ignored) {
+        }
+        if (slug != null && Store.addChannel(this, slug)) {
+            Toast.makeText(this, slug + " listeye eklendi", Toast.LENGTH_SHORT).show();
+            panel.evaluateJavascript("window.onChannels&&onChannels()", null);
+        } else {
+            Toast.makeText(this, "Önce bir yayın sayfası aç (kick.com/kullanıcıadı)", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (browsing) {
+            if (kw.web.canGoBack()) kw.web.goBack();
+            else hideBrowse();
+        } else {
+            moveTaskToBack(true); // uygulamayi oldurme, arka plana al
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        // Kick WebView'i servis icin canli kalir; yalnizca bu pencereden ayrilir.
+        if (kw.web.getParent() instanceof ViewGroup) {
+            ((ViewGroup) kw.web.getParent()).removeView(kw.web);
+        }
+        panel.destroy();
+        super.onDestroy();
+    }
+
+    /** panel.html ile kopru. Yalnizca yerel sayfa bu arayuze erisir. */
+    public final class PanelApi {
+        @JavascriptInterface
+        public String getState() {
+            return State.toJson(Store.totalMs(MainActivity.this), kw.hasSessionCookie());
+        }
+
+        @JavascriptInterface
+        public String getChannels() {
+            return Store.channelsJson(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void saveChannels(String json) {
+            try {
+                JSONArray a = new JSONArray(json);
+                String[] arr = new String[a.length()];
+                for (int i = 0; i < arr.length; i++) arr[i] = a.optString(i, "");
+                Store.saveChannels(MainActivity.this, arr);
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public boolean addChannel(String slug) {
+            return Store.addChannel(MainActivity.this, slug == null ? "" : slug.trim());
+        }
+
+        @JavascriptInterface
+        public void start() {
+            runOnUiThread(() -> {
+                String[] ch = Store.channels(MainActivity.this);
+                if (ch.length == 0) {
+                    Toast.makeText(MainActivity.this, "Önce en az bir yayın ekle", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                WatchService.start(MainActivity.this, ch);
+            });
+        }
+
+        @JavascriptInterface
+        public void stop() {
+            runOnUiThread(() -> WatchService.stop(MainActivity.this));
+        }
+
+        @JavascriptInterface
+        public void openKick(String url) {
+            runOnUiThread(() -> {
+                String u = (url == null || !url.startsWith("https://kick.com")) ? "https://kick.com/" : url;
+                showBrowse(State.running ? null : u);
+            });
+        }
+
+        @JavascriptInterface
+        public void refreshDrops() {
+            runOnUiThread(() -> kw.fetchDrops());
+        }
+
+        @JavascriptInterface
+        public String getDrops() {
+            return kw.dropsJson;
+        }
+
+        @JavascriptInterface
+        public long getDropsAt() {
+            return kw.dropsAt;
+        }
+
+        @JavascriptInterface
+        public void batterySettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) {
+                    startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void appSettings() {
+            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName()))));
+        }
+    }
+}

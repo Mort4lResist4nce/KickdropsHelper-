@@ -1,32 +1,36 @@
-
 name: Build Android APK
-
 on:
   workflow_dispatch:
   push:
     branches: [ main ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
+        with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Build APK
+        with: { gradle-version: '8.9' }
+      - name: Sabit imza anahtarini hazirla
+        run: base64 -d app/kdh.keystore.b64 > app/kdh.keystore
+      - name: APK derle
         run: gradle --no-daemon assembleDebug
-
+      - name: APK adini duzenle
+        run: cp app/build/outputs/apk/debug/app-debug.apk KickDropsHelper.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Kick-Drops-Helper-v1.1
-          path: app/build/outputs/apk/debug/app-debug.apk
-          
+          name: KickDropsHelper-apk
+          path: KickDropsHelper.apk
+      - name: Release olarak yayinla (telefondan dogrudan indirilebilir)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Kick Drops Yardımcısı (build ${{ github.run_number }})
+          body: "Telefondan APK dosyasını indirip kur. Kurulum ve ayarlar için README.md'ye bak."
+          files: KickDropsHelper.apk
+          make_latest: true

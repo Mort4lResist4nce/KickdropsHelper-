@@ -1,0 +1,342 @@
+package com.kickdrops.helper;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.wifi.WifiManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+
+import java.util.Locale;
+
+/**
+ * Ekran kapaliyken de yayini oynatmaya devam eden on plan servisi.
+ * Gercek izlemeyi yapar (sahte olay/istek uretmez); oynatici ilerlemesini dogrular,
+ * takilirsa yeniden yukler, yayin kapanirsa siradaki yayina gecer.
+ */
+public class WatchService extends Service {
+    static final String ACTION_START = "com.kickdrops.helper.START";
+    static final String ACTION_STOP = "com.kickdrops.helper.STOP";
+    private static final String CH_WATCH = "watch";
+    private static final String CH_ALERT = "alert";
+    private static final int ID_WATCH = 1;
+    private static final int ID_ALERT = 2;
+    private static final long TICK_MS = 5000L;
+    private static final long DROPS_EVERY_MS = 5 * 60 * 1000L;
+
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private PowerManager.WakeLock wl;
+    private WifiManager.WifiLock wifi;
+    private ConnectivityManager.NetworkCallback netCb;
+
+    private String[] chans = new String[0];
+    private int idx;
+    private int cycles;
+    private int reloads;
+    private long badSince;
+    private long lastDrops;
+    private String lastNotifText = "";
+    private boolean watching;
+
+    static void start(Context c, String[] slugs) {
+        Intent i = new Intent(c, WatchService.class).setAction(ACTION_START).putExtra("ch", slugs);
+        c.startForegroundService(i);
+    }
+
+    static void stop(Context c) {
+        if (!State.running) return;
+        c.startService(new Intent(c, WatchService.class).setAction(ACTION_STOP));
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        String a = intent == null ? null : intent.getAction();
+        createChannels();
+
+        if (ACTION_STOP.equals(a)) {
+            shutdown(false, "Durduruldu");
+            return START_NOT_STICKY;
+        }
+
+        // startForegroundService() sonrasi 5 sn icinde mutlaka cagrilmali.
+        startFg(buildNotif("Başlatılıyor…"));
+
+        String[] c = intent == null ? null : intent.getStringArrayExtra("ch");
+        boolean resumed = false;
+        if (c == null || c.length == 0) {
+            c = Store.activeChannels(this);
+            resumed = true;
+        }
+        if (c == null || c.length == 0) {
+            shutdown(false, "Yayın listesi boş");
+            return START_NOT_STICKY;
+        }
+        begin(c, resumed);
+        return START_STICKY;
+    }
+
+    private void startFg(Notification n) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(ID_WATCH, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        } else {
+            startForeground(ID_WATCH, n);
+        }
+    }
+
+    private void begin(String[] c, boolean resumed) {
+        h.removeCallbacksAndMessages(null);
+        chans = c;
+        idx = resumed ? Math.max(0, Math.min(Store.activeIdx(this), c.length - 1)) : 0;
+        cycles = 0;
+        reloads = 0;
+        badSince = 0;
+        lastDrops = System.currentTimeMillis();
+
+        State.reset();
+        State.running = true;
+        State.total = c.length;
+        State.startedAt = System.currentTimeMillis();
+        State.msg = resumed ? "Servis yeniden başlatıldı" : "Başlatılıyor…";
+        Store.setActive(this, chans, idx);
+
+        acquireLocks();
+        registerNet();
+        KickWeb.get(this).web.onResume();
+        KickWeb.get(this).web.resumeTimers();
+        loadCurrent();
+        watching = true;
+        h.postDelayed(tick, TICK_MS);
+    }
+
+    private void loadCurrent() {
+        State.channel = chans[idx];
+        State.idx = idx;
+        State.offline = false;
+        State.progressing = false;
+        State.found = false;
+        Store.setActive(this, chans, idx);
+        KickWeb.get(this).loadStream(chans[idx]);
+    }
+
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            if (!watching) return;
+            long now = System.currentTimeMillis();
+            KickWeb kw = KickWeb.get(WatchService.this);
+            kw.web.resumeTimers();
+
+            boolean ok = State.progressing && now - State.lastReport < 20000L;
+            if (ok) {
+                badSince = 0;
+                reloads = 0;
+                State.msg = "Oynatıcı ilerliyor";
+            } else {
+                if (badSince == 0) badSince = now;
+                long bad = now - badSince;
+                if (State.offline && bad > 30000L) {
+                    advance("Yayın çevrimdışı: " + State.channel);
+                } else if (bad > 45000L * (reloads + 1)) {
+                    reloads++;
+                    if (reloads >= 4) {
+                        advance("Oynatıcı kurtarılamadı: " + State.channel);
+                    } else {
+                        State.msg = "Takıldı, yeniden yükleniyor (" + reloads + ")";
+                        kw.reloadStream();
+                    }
+                } else if (State.msg.equals("Oynatıcı ilerliyor")) {
+                    State.msg = "Oynatıcı bekleniyor…";
+                }
+            }
+
+            if (now - lastDrops > DROPS_EVERY_MS) {
+                lastDrops = now;
+                kw.fetchDrops();
+            }
+
+            if (!watching) return;
+            updateNotif();
+            h.postDelayed(this, TICK_MS);
+        }
+    };
+
+    private void advance(String why) {
+        idx++;
+        if (idx >= chans.length) {
+            idx = 0;
+            cycles++;
+        }
+        if (cycles >= 2) {
+            shutdown(true, why + " — tüm yayınlar denendi");
+            return;
+        }
+        badSince = 0;
+        reloads = 0;
+        State.msg = why + " → sıradaki yayına geçildi";
+        notifyAlert("Yayın değişti", why + ". Sıradaki: " + chans[idx]);
+        loadCurrent();
+    }
+
+    private void shutdown(boolean alert, String why) {
+        watching = false;
+        h.removeCallbacksAndMessages(null);
+        cleanup();
+        if (State.running) Store.addTotal(this, State.verifiedMs);
+        Store.clearActive(this);
+        State.running = false;
+        State.progressing = false;
+        State.msg = why == null ? "Durduruldu" : why;
+        try {
+            KickWeb.get(this).stopPlayback();
+        } catch (Exception ignored) {
+        }
+        if (alert) notifyAlert("Kick Drops durdu", why);
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopSelf();
+    }
+
+    private void acquireLocks() {
+        try {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "KickDrops:watch");
+            wl.setReferenceCounted(false);
+            wl.acquire();
+        } catch (Exception ignored) {
+        }
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            wifi = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "KickDrops:wifi");
+            wifi.setReferenceCounted(false);
+            wifi.acquire();
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void registerNet() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            netCb = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network n) {
+                    h.post(() -> {
+                        if (watching && !State.progressing
+                                && System.currentTimeMillis() - State.startedAt > 15000L) {
+                            badSince = 0;
+                            State.msg = "Ağ geri geldi, yeniden yükleniyor";
+                            KickWeb.get(WatchService.this).reloadStream();
+                        }
+                    });
+                }
+
+                @Override
+                public void onLost(Network n) {
+                    State.msg = "Ağ bağlantısı yok, bekleniyor";
+                }
+            };
+            cm.registerDefaultNetworkCallback(netCb);
+        } catch (Exception ignored) {
+            netCb = null;
+        }
+    }
+
+    private void cleanup() {
+        try {
+            if (netCb != null) {
+                ((ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(netCb);
+            }
+        } catch (Exception ignored) {
+        }
+        netCb = null;
+        try {
+            if (wl != null && wl.isHeld()) wl.release();
+        } catch (Exception ignored) {
+        }
+        try {
+            if (wifi != null && wifi.isHeld()) wifi.release();
+        } catch (Exception ignored) {
+        }
+        wl = null;
+        wifi = null;
+    }
+
+    @Override
+    public void onDestroy() {
+        watching = false;
+        h.removeCallbacksAndMessages(null);
+        cleanup();
+        super.onDestroy();
+    }
+
+    // ---- bildirimler ----
+
+    private void createChannels() {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        NotificationChannel w = new NotificationChannel(CH_WATCH, "Arka plan izleme", NotificationManager.IMPORTANCE_LOW);
+        w.setShowBadge(false);
+        nm.createNotificationChannel(w);
+        NotificationChannel a = new NotificationChannel(CH_ALERT, "Uyarılar", NotificationManager.IMPORTANCE_DEFAULT);
+        nm.createNotificationChannel(a);
+    }
+
+    private PendingIntent openIntent() {
+        Intent i = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    private Notification buildNotif(String text) {
+        Intent stop = new Intent(this, WatchService.class).setAction(ACTION_STOP);
+        PendingIntent sp = PendingIntent.getService(this, 1, stop, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        String title = State.channel.isEmpty() ? "Kick Drops Yardımcısı" : "Kick · " + State.channel;
+        return new Notification.Builder(this, CH_WATCH)
+                .setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(openIntent())
+                .addAction(new Notification.Action.Builder(0, "Durdur", sp).build())
+                .build();
+    }
+
+    private void updateNotif() {
+        String text = (State.progressing ? "Oynatıcı ilerliyor" : State.msg)
+                + " · oynatıcı doğrulamalı süre " + fmt(State.verifiedMs)
+                + (State.h > 0 ? " · " + State.h + "p" : "");
+        if (text.equals(lastNotifText)) return;
+        lastNotifText = text;
+        getSystemService(NotificationManager.class).notify(ID_WATCH, buildNotif(text));
+    }
+
+    private void notifyAlert(String title, String text) {
+        Notification n = new Notification.Builder(this, CH_ALERT)
+                .setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setAutoCancel(true)
+                .setContentIntent(openIntent())
+                .build();
+        getSystemService(NotificationManager.class).notify(ID_ALERT, n);
+    }
+
+    static String fmt(long ms) {
+        long s = ms / 1000;
+        return String.format(Locale.US, "%02d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60);
+    }
+}
