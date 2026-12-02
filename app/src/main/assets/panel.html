@@ -254,6 +254,20 @@ function renderList(){
 
 // ---------- drops ----------
 function num(v){return typeof v==='number'&&isFinite(v)}
+// Yalnizca Kick'in verdigi dakika/saniye alanlarindan kalan sure (tahmin yok)
+function pickMin(o){
+  var c=[o.watched_minutes,o.minutes_watched,o.current_minutes,o.progress_minutes].filter(num)[0];
+  var q=[o.required_minutes,o.minutes_required].filter(num)[0];
+  if(num(c)&&num(q))return {cur:c,req:q};
+  var cs=[o.watched_seconds,o.seconds_watched,o.current_seconds,o.progress_seconds].filter(num)[0];
+  var qs=[o.required_seconds,o.seconds_required].filter(num)[0];
+  if(num(cs)&&num(qs))return {cur:cs/60,req:qs/60};
+  return null;
+}
+function fmtLeft(min){
+  var t=Math.max(0,Math.ceil(min)),h=Math.floor(t/60),m=t%60;
+  return (h?h+' saat ':'')+((m||!h)?m+' dakika':'').trim();
+}
 function pickPct(o){
   if(num(o.progress))return {pct:o.progress<=1?o.progress*100:o.progress};
   if(num(o.percentage))return {pct:o.percentage};
@@ -304,9 +318,11 @@ function addReward(m,rw){
   m.rmap[key]=r;if(nk)m.nmap[nk]=r;
   if(!r.img)r.img=imgOf(rw);
   if(!r.type)r.type=rType(rw);
+  var mm=pickMin(rw);if(mm){r.leftMin=Math.max(0,mm.req-mm.cur)}
   var p=pickPct(rw);
   if(p){r.pct=Math.max(0,Math.min(100,p.pct));if(p.req){r.cur=p.cur;r.req=p.req}}
   else if(rw.claimed===true||rw.is_claimed===true)r.pct=100;
+  if(r.pct!==null&&r.pct>=99.95)r.leftMin=0;
 }
 function build(d){
   var map={},nameMap={},order=[],errs=[];
@@ -385,6 +401,10 @@ function campCard(m,full){
     r1.appendChild(el('span','',r.pct===null?'ilerleme yok':('%'+r.pct.toFixed(1)+(r.req?' ('+r.cur+'/'+r.req+')':''))));
     bd.appendChild(r1);
     if(r.pct!==null){var bar=el('div','bar'),i=el('i');i.style.width=r.pct+'%';bar.appendChild(i);bd.appendChild(bar)}
+    if(r.pct!==null){
+      var lt=el('div','muted',r.pct>=99.95?'Kalan süre: Tamamlandı':(r.leftMin!==undefined?'Kalan süre: '+fmtLeft(r.leftMin):'Kalan süre: Kick bildirmiyor'));
+      lt.style.fontSize='12px';bd.appendChild(lt);
+    }
     w.appendChild(th);w.appendChild(bd);c.appendChild(w);
   });
   if(full){
