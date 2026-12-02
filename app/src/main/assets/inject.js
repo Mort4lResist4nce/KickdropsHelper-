@@ -55,7 +55,11 @@
   } catch (e) {}
 
   var last = { t: -1, ts: 0 };
-  var qTries = 0, qDone = '';
+  // Her yeni oturum/sayfa yuklemesi sifirdan baslar: onceki kalite tercihi dikkate alinmaz.
+  try {
+    Object.keys(localStorage).forEach(function (k) { if (/quality/i.test(k)) localStorage.removeItem(k); });
+  } catch (e) {}
+  var qTries = 0, qDone = '', qTarget = 0, qBusy = false, qLast = 0;
 
   function clickStart() {
     try {
@@ -67,35 +71,48 @@
     } catch (e) {}
   }
 
-  // En dusuk kaliteyi secmeye calis (Kick arayuzu degisirse basarisiz olabilir; gercek cozunurluk rapor edilir).
+  // 160p'yi sec; yoksa listedeki en dusuk cozunurluk (sirali secim ilk = en dusuk). Kick arayuzu degisirse
+  // basarisiz olabilir; gercek cozunurluk rapor edilir ve tutmazsa tekrar denenir.
   function lowQuality() {
+    qBusy = true; qTries++; qLast = Date.now();
+    var rel = setTimeout(function () { qBusy = false; }, 3000);
+    function end() { clearTimeout(rel); qBusy = false; }
     try {
       var btns = [].slice.call(document.querySelectorAll('button,[role=button]'));
       var s = btns.filter(function (b) {
         return /(settings|ayar|quality|kalite)/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.title || ''));
       })[0];
-      if (!s) return;
+      if (!s) { end(); return; }
       s.click();
       setTimeout(function () {
-        var items = [].slice.call(document.querySelectorAll('button,[role=menuitem],[role=option],li,div'));
-        var q = items.filter(function (i) {
-          var t = (i.textContent || '').trim();
-          return /quality|kalite/i.test(t) && t.length < 30;
-        })[0];
-        if (!q) return;
-        q.click();
-        setTimeout(function () {
-          var opts = [].slice.call(document.querySelectorAll('[role=menuitem],[role=option],button,li')).filter(function (i) {
-            return /^\s*\d{3,4}p/.test(i.textContent || '');
+        try {
+          var items = [].slice.call(document.querySelectorAll('button,[role=menuitem],[role=option],li,div'));
+          var cand = items.filter(function (i) {
+            var t = (i.textContent || '').trim();
+            return /quality|kalite/i.test(t) && t.length < 30;
           });
-          if (opts.length) {
-            opts.sort(function (a, b) { return parseInt(a.textContent, 10) - parseInt(b.textContent, 10); });
-            opts[0].click();
-            qDone = (opts[0].textContent || '').trim().slice(0, 12);
-          }
-        }, 500);
+          // en ic (yaprak) oge: kapsayici div'e degil, gercek menu satirina tikla
+          var q = cand.filter(function (i) { return !cand.some(function (o) { return o !== i && i.contains(o); }); })[0];
+          if (!q) { end(); return; }
+          q.click();
+          setTimeout(function () {
+            try {
+              var opts = [].slice.call(document.querySelectorAll('[role=menuitem],[role=option],button,li')).filter(function (i) {
+                return /^\s*\d{3,4}p/.test(i.textContent || '');
+              });
+              if (opts.length) {
+                opts.sort(function (a, b) { return parseInt(a.textContent, 10) - parseInt(b.textContent, 10); });
+                var pick = opts.filter(function (o) { return /^\s*160p/.test(o.textContent || ''); })[0] || opts[0];
+                pick.click();
+                qTarget = parseInt(pick.textContent, 10) || 0;
+                qDone = (pick.textContent || '').trim().slice(0, 12);
+              }
+            } catch (e) {}
+            end();
+          }, 500);
+        } catch (e) { end(); }
       }, 500);
-    } catch (e) {}
+    } catch (e) { end(); }
   }
 
   function tick() {
@@ -127,7 +144,9 @@
     r.quality = qDone;
     try { KickBridge.report(JSON.stringify(r)); } catch (e) {}
     clickStart();
-    if (v && !qDone && qTries < 6 && now - pageStart > 8000) { qTries++; lowQuality(); }
+    // Oturum boyunca koru: secilemediyse ya da Kick otomatige dondurduyse (yukseklik hedefin ustunde) tekrar uygula.
+    if (v && !qBusy && qTries < 40 && now - pageStart > 8000 && now - qLast > 15000 &&
+        (!qDone || (qTarget && v.videoHeight > qTarget + 10))) lowQuality();
   }
   setInterval(tick, 5000);
   setTimeout(tick, 1500);
