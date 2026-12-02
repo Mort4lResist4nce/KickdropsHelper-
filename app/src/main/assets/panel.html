@@ -54,9 +54,15 @@ nav button b{display:block;font-size:20px;line-height:1.2}nav button.on{color:va
 .acts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;align-items:center}
 .okt{color:var(--green);font-weight:800;font-size:13px;margin-top:6px;display:flex;gap:10px;align-items:center}
 .lnk{background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;padding:0;margin:0;width:auto}
+
+.rw{margin-top:12px;display:flex;gap:12px;align-items:center}
+.rw .th{width:46px;height:46px;border-radius:10px;background:#101713;display:grid;place-items:center;color:var(--muted);font-weight:800;overflow:hidden;flex:none}
+.rw .th img{width:100%;height:100%;object-fit:contain}
+.rw .bd{flex:1;min-width:0}
+.tg{color:var(--green);font-size:11px;font-weight:800;border:1px solid #2b5a40;border-radius:6px;padding:1px 5px;margin-left:2px}
 </style></head><body><main>
 
-<div class="head"><div class="logo">K</div><div><h1>Kick Drops Yardımcısı</h1><div class="sub" style="font-size:12px">Arka planda yayın izler · v2.4</div></div></div>
+<div class="head"><div class="logo">K</div><div><h1>Kick Drops Yardımcısı</h1><div class="sub" style="font-size:12px">Arka planda yayın izler · v2.5</div></div></div>
 
 <!-- ============ FARM ============ -->
 <section id="tab-farm">
@@ -269,25 +275,51 @@ function slugOf(x){
   var s=typeof x==='string'?x:(x.slug||x.username||x.channel_slug||(x.channel&&(x.channel.slug||x.channel.username))||'');
   return /^[A-Za-z0-9_\-]{1,40}$/.test(s)?s:'';
 }
+function imgOf(o){
+  var c=[o.image_url,o.imageUrl,o.image,o.icon_url,o.icon,o.thumbnail_url,o.asset_url];
+  if(o.image&&typeof o.image==='object')c.unshift(o.image.url,o.image.src);
+  for(var i=0;i<c.length;i++){var u=c[i];if(typeof u==='string'&&/^(https?:)?\/\//.test(u))return u.indexOf('//')===0?'https:'+u:u}
+  return '';
+}
+// Yalnizca olumlu kanitla Emote/Badge sayilir (tip alani, ad veya gorsel yolu). Digerleri (oyun ici item) gizlenir.
+function rType(rw){
+  var f=[rw.type,rw.reward_type,rw.kind,rw.item_type,rw.sub_type,typeof rw.category==='string'?rw.category:''].filter(function(x){return typeof x==='string'}).join(' ').toLowerCase();
+  if(/badge|rozet/.test(f))return 'badge';
+  if(/emote/.test(f))return 'emote';
+  var txt=((rw.name||rw.title||'')+' '+(rw.description||'')).toLowerCase();
+  if(/\bbadge\b|\brozet/.test(txt))return 'badge';
+  if(/\bemote\b/.test(txt))return 'emote';
+  var im=imgOf(rw).toLowerCase();
+  if(/\/badges?\//.test(im))return 'badge';
+  if(/\/emotes?\//.test(im))return 'emote';
+  return '';
+}
 function addReward(m,rw){
   if(!rw||typeof rw!=='object')return;
-  var key=rw.id||rw.name;if(!key)return;
-  var r=m.rmap[key];
-  if(!r){r=m.rmap[key]={name:rw.name||String(key),img:rw.image_url||rw.image||'',pct:null};m.rewards.push(r)}
+  var nm=rw.name||rw.title,key=rw.id||nm;if(!key)return;
+  var nk=nm?String(nm).toLowerCase():'';
+  var r=m.rmap[key]||(nk&&m.nmap[nk]);
+  if(!r){r={name:nm||String(key),img:'',pct:null,type:''};m.rewards.push(r)}
+  m.rmap[key]=r;if(nk)m.nmap[nk]=r;
+  if(!r.img)r.img=imgOf(rw);
+  if(!r.type)r.type=rType(rw);
   var p=pickPct(rw);
   if(p){r.pct=Math.max(0,Math.min(100,p.pct));if(p.req){r.cur=p.cur;r.req=p.req}}
   else if(rw.claimed===true||rw.is_claimed===true)r.pct=100;
 }
 function build(d){
-  var map={},order=[],errs=[];
+  var map={},nameMap={},order=[],errs=[];
   (d.results||[]).forEach(function(r){
     var tag=/progress/.test(r.url)?'progress':'campaigns';
     if(r.status!==200){errs.push(r.url.replace('https://web.kick.com','')+' → '+(r.status||r.error||'hata'));return}
     var j;try{j=JSON.parse(r.body)}catch(e){errs.push(r.url.replace('https://web.kick.com','')+' → JSON değil');return}
     var cs=[];findCamps(j,cs);
     cs.forEach(function(c){
-      var key=c.id||c.name,m=map[key];
-      if(!m){m=map[key]={id:key,name:c.name,rewards:[],rmap:{},channels:[],prog:false};order.push(m)}
+      // ayni kampanya iki listede farkli id ile gelse bile (ad+bitis) tek kayit olur
+      var key=c.id||c.name,nk=String(c.name||'').toLowerCase()+'|'+String(c.ends_at||'');
+      var m=map[key]||nameMap[nk];
+      if(!m){m={id:key,name:c.name,rewards:[],rmap:{},nmap:{},channels:[],prog:false};order.push(m)}
+      map[key]=m;nameMap[nk]=m;
       if(c.category&&typeof c.category==='object')m.cat=c.category;
       if(c.organization&&typeof c.organization==='object')m.org=c.organization;
       if(c.ends_at)m.ends=c.ends_at;if(c.starts_at)m.starts=c.starts_at;if(c.status)m.status=String(c.status);
@@ -296,7 +328,13 @@ function build(d){
       (Array.isArray(c.channels)?c.channels:[]).forEach(function(x){var s=slugOf(x);if(s&&m.channels.indexOf(s)<0)m.channels.push(s)});
     });
   });
-  return {camps:order,errs:errs};
+  var vis=[],hid=[],hiddenCamps=0;
+  order.forEach(function(m){
+    m.all=m.rewards;m.rewards=m.all.filter(function(r){return r.type});
+    m.all.forEach(function(r){if(!r.type)hid.push(m.name+' → '+r.name)});
+    if(m.rewards.length)vis.push(m);else hiddenCamps++;
+  });
+  return {camps:vis,errs:errs,hidden:hid,hiddenCamps:hiddenCamps};
 }
 function state(m){
   var now=Date.now(),e=m.ends?Date.parse(m.ends):NaN,s=m.starts?Date.parse(m.starts):NaN;
@@ -314,7 +352,8 @@ function left(m){
 }
 function allDone(m){return m.rewards.length>0&&m.rewards.every(function(r){return r.pct!==null&&r.pct>=99.95})}
 function inProg(m){return m.rewards.some(function(r){return r.pct!==null&&r.pct>0&&r.pct<99.95})}
-function cls(m){return (state(m)==='ended'||allDone(m))?'done':'active'}
+// Her kampanya TAM BIR kategoride: done (bitti/hepsi %100) > soon (baslamadi) > active
+function cls(m){if(state(m)==='ended'||allDone(m))return 'done';return state(m)==='soon'?'soon':'active'}
 function endT(m,d){var t=m.ends?Date.parse(m.ends):NaN;return isNaN(t)?d:t}
 var findReq=0,findTimer=null;
 
@@ -326,18 +365,25 @@ function campCard(m,full){
   var t=el('div','t');t.appendChild(el('b','',m.name));
   var sub=[m.cat&&m.cat.name,m.org&&m.org.name].filter(Boolean).join(' · ');
   if(sub)t.appendChild(el('div','muted',sub)).style.fontSize='13px';
-  var s=state(m),dn=allDone(m);
-  var pl=el('span','pill '+((dn||s==='active')?'':(s==='soon'?'warn':'off')),dn?'Tamamlandı':(s==='ended'?'Bitti':(s==='soon'?'Yakında':'Aktif')));
+  var dn=allDone(m),k=cls(m);
+  var pl=el('span','pill '+(k==='soon'?'warn':(k==='done'&&!dn?'off':'')),dn?'Tamamlandı':(k==='done'?'Bitti':(k==='soon'?'Yakında':'Aktif')));
   var tl=left(m),r2=el('div','');r2.style.marginTop='6px';r2.appendChild(pl);
   if(tl){var x=el('span','muted',' '+tl);x.style.fontSize='12px';r2.appendChild(x)}
   t.appendChild(r2);top.appendChild(t);c.appendChild(top);
   m.rewards.forEach(function(r){
-    var w=el('div','rw'),r1=el('div','r1');
-    r1.appendChild(el('span','',r.name));
+    var w=el('div','rw'),th=el('div','th'),lab=r.type==='badge'?'Badge':'Emote';
+    if(r.img){
+      var im=el('img');im.alt='';im.referrerPolicy='no-referrer';im.src=r.img;
+      im.onerror=function(){im.remove();th.textContent=lab.charAt(0)};
+      th.appendChild(im);
+    }else th.textContent=lab.charAt(0);
+    var bd=el('div','bd'),r1=el('div','r1'),nm=el('span','',r.name+' ');
+    if(!/\b(emote|badge)\b/i.test(r.name))nm.appendChild(el('small','tg',lab));
+    r1.appendChild(nm);
     r1.appendChild(el('span','',r.pct===null?'ilerleme yok':('%'+r.pct.toFixed(1)+(r.req?' ('+r.cur+'/'+r.req+')':''))));
-    w.appendChild(r1);
-    if(r.pct!==null){var bar=el('div','bar'),i=el('i');i.style.width=r.pct+'%';bar.appendChild(i);w.appendChild(bar)}
-    c.appendChild(w);
+    bd.appendChild(r1);
+    if(r.pct!==null){var bar=el('div','bar'),i=el('i');i.style.width=r.pct+'%';bar.appendChild(i);bd.appendChild(bar)}
+    w.appendChild(th);w.appendChild(bd);c.appendChild(w);
   });
   if(full){
     var chips=el('div','chips');
@@ -354,10 +400,12 @@ function campCard(m,full){
   }
   return c;
 }
+var RANK={active:0,soon:1,done:2};
 function sortCamps(list){
   list.sort(function(a,c){
-    var ca=cls(a),cc=cls(c);if(ca!==cc)return ca==='active'?-1:1;
+    var ca=cls(a),cc=cls(c);if(ca!==cc)return RANK[ca]-RANK[cc];
     if(ca==='active'){if(inProg(a)!==inProg(c))return inProg(a)?-1:1;return endT(a,1e15)-endT(c,1e15)}
+    if(ca==='soon')return (Date.parse(a.starts)||1e15)-(Date.parse(c.starts)||1e15);
     return endT(c,0)-endT(a,0);
   });
 }
@@ -366,10 +414,14 @@ function renderDrops(){
   if(!lastData)return;
   var b=build(lastData);
   $('derr').textContent=b.errs.length?('Alınamayan: '+b.errs.join('; ')):'';
+  var cnt={active:0,done:0,all:b.camps.length};
+  b.camps.forEach(function(m){var k=cls(m);if(k==='active')cnt.active++;else if(k==='done')cnt.done++});
+  var names={active:'Aktif',done:'Tamamlanan',all:'Hepsi'};
+  [].forEach.call(document.querySelectorAll('#seg button'),function(x){x.textContent=names[x.dataset.f]+' ('+cnt[x.dataset.f]+')'});
   var list=b.camps.filter(function(m){return filt==='all'||cls(m)===filt});
   sortCamps(list);
   if(!list.length){
-    box.appendChild(el('div','note',b.camps.length?'Bu filtrede kampanya yok.':'Kick yanıtından kampanya okunamadı. Ham yanıtı kopyalayıp Claude\'a gönder.'));return;
+    box.appendChild(el('div','note',b.camps.length?'Bu filtrede kampanya yok.':(b.hiddenCamps?'Emote veya Badge ödülü olan kampanya yok.':'Kick yanıtından kampanya okunamadı. Ham yanıtı kopyalayıp Claude\'a gönder.')));return;
   }
   list.forEach(function(m){box.appendChild(campCard(m,true))});
 }
@@ -377,10 +429,10 @@ function renderFarm(){
   var box=$('fcamps');box.textContent='';
   if(!lastData){box.appendChild(el('div','note','Kampanya verisi bekleniyor…'));return}
   var b=build(lastData);
-  var list=b.camps.filter(function(m){return cls(m)==='active'&&state(m)==='active'});
+  var list=b.camps.filter(function(m){return cls(m)==='active'});
   sortCamps(list);
   if(!list.length){
-    box.appendChild(el('div','note',b.camps.length?'Şu an aktif kampanya yok.':'Kampanya okunamadı'+(b.errs.length?': '+b.errs.join('; '):'. Ayarlar sekmesinden giriş yaptığından emin ol.')));return;
+    box.appendChild(el('div','note',b.camps.length?'Şu an aktif kampanya yok.':(b.hiddenCamps?'Emote veya Badge ödülü olan kampanya yok.':'Kampanya okunamadı'+(b.errs.length?': '+b.errs.join('; '):'. Ayarlar sekmesinden giriş yaptığından emin ol.'))));return;
   }
   list.forEach(function(m){box.appendChild(campCard(m,false))});
 }
@@ -401,7 +453,8 @@ function readDrops(force){
   try{lastData=JSON.parse(raw)}catch(e){return}
   var tm=new Date(lastData.at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' · Kick';
   pill($('dat'),tm,'');pill($('fdat'),tm,'');
-  $('raw').textContent=JSON.stringify((lastData.results||[]).map(function(r){return {url:r.url,status:r.status,body:(r.body||r.error||'').slice(0,3000)}}),null,1);
+  var hb=build(lastData).hidden;
+  $('raw').textContent=(hb.length?('Gizlenen (Emote/Badge olarak tanınmayan) ödüller:\n- '+hb.join('\n- ')+'\n\n'):'')+JSON.stringify((lastData.results||[]).map(function(r){return {url:r.url,status:r.status,body:(r.body||r.error||'').slice(0,3000)}}),null,1);
   renderDrops();renderFarm();
 }
 
