@@ -16,7 +16,7 @@ Kick'e yalnızca **bir kez giriş** için girersin; gerisi uygulamanın içinde:
 
 - **Farm:** Başlat/Durdur, izlenen yayın, **aktif kampanyalar ve ödül ilerlemesi**, yayın sırası. Çalışırken yayın ekleyip silebilir, sırayı değiştirebilirsin.
 - **Drops:** Kick'ten gelen kampanyalar (**Aktif / Tamamlanan / Hepsi**), ödüller ve ilerleme çubukları. Süresi dolan veya tüm ödülleri %100 olan kampanya "Tamamlanan"a geçer. **Canlı yayın bul** kategori sayfasından yayın listeler, **＋ Ekle** ile sıraya alırsın.
-- **Ayarlar:** Giriş/çıkış, genel ayarlar (yayın değişince bildirim, çevrimdışı yayını yeniden deneme süresi, kampanya verisi yenileme sıklığı), MIUI pil ayarları, sandık/ödül tanılama günlüğü.
+- **Ayarlar:** Hesap (girişliyse kullanıcı adı ve Çıkış yap, değilse Giriş yap), kurulum adımları (pil optimizasyonu ve bildirim izni sistemden otomatik okunur, tamamlanınca yeşil tik ve "Tamamlandı"; diğer adımlar "Yaptım" ile işaretlenir ve saklanır), genel ayarlar (yayın değişince bildirim, çevrimdışı yayını yeniden deneme süresi, kampanya verisi yenileme sıklığı), MIUI pil ayarları, sandık/ödül tanılama günlüğü.
 
 **Otomatik sıradaki kanala geçiş:** Yayın bitince (veya çevrimdışı olunca) uygulama ~20 sn içinde sıradaki yayına geçer. Çevrimdışı bulunan yayın (varsayılan) 10 dk atlanır, sonra yeniden denenir. Hepsi başarısız olursa bildirimle durur.
 

@@ -177,6 +177,11 @@ public final class KickWeb {
         runOnKick("window.__kdhDrops&&window.__kdhDrops()");
     }
 
+    /** Giris yapan hesabin kullanici adi/e-postasini Kick'ten ister (yalnizca ekranda gostermek icin). */
+    void fetchUser() {
+        runOnKick("window.__kdhUser&&window.__kdhUser()");
+    }
+
     private void runOnKick(String js) {
         if (isKick(host)) {
             web.evaluateJavascript(js, null);
@@ -199,6 +204,7 @@ public final class KickWeb {
         CookieManager cm = CookieManager.getInstance();
         cm.removeAllCookies(null);
         cm.flush();
+        Store.setPref(ctx, "acct", "");
     }
 
     // ---- yayin bulucu (kategori sayfasindan, gorunmez WebView) ----
@@ -285,6 +291,21 @@ public final class KickWeb {
             if (!trusted()) return;
             dropsJson = json;
             dropsAt = System.currentTimeMillis();
+        }
+
+        @JavascriptInterface
+        public void user(String json) {
+            if (!trusted() || json == null || json.length() > 400) return;
+            try {
+                JSONObject in = new JSONObject(json);
+                JSONObject out = new JSONObject();
+                out.put("username", in.optString("username", ""));
+                out.put("email", in.optString("email", ""));
+                if (!out.getString("username").isEmpty() || !out.getString("email").isEmpty()) {
+                    Store.setPref(ctx, "acct", out.toString());
+                }
+            } catch (Exception ignored) {
+            }
         }
 
         @JavascriptInterface

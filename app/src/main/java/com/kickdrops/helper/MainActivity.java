@@ -3,6 +3,7 @@ package com.kickdrops.helper;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -11,6 +12,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -26,6 +28,7 @@ import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -258,6 +261,32 @@ public class MainActivity extends Activity {
             if (k != null && k.matches("[A-Za-z]{1,20}") && v != null && v.length() < 20) {
                 Store.setPref(MainActivity.this, k, v);
             }
+        }
+
+        /** Ayarlar ekraninin durumlari: her seferinde sistemden okunur, bu yuzden kalicidir. */
+        @JavascriptInterface
+        public String getSetup() {
+            JSONObject o = new JSONObject();
+            try {
+                PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+                o.put("loggedIn", kw.hasSessionCookie());
+                o.put("batteryOk", pm.isIgnoringBatteryOptimizations(getPackageName()));
+                o.put("notifOk", getSystemService(NotificationManager.class).areNotificationsEnabled());
+                o.put("acct", Store.pref(MainActivity.this, "acct", ""));
+            } catch (Exception ignored) {
+            }
+            return o.toString();
+        }
+
+        @JavascriptInterface
+        public void refreshAccount() {
+            runOnUiThread(() -> kw.fetchUser());
+        }
+
+        @JavascriptInterface
+        public void notifSettings() {
+            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())));
         }
 
         @JavascriptInterface

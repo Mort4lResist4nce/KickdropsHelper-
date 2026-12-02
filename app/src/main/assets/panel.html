@@ -44,9 +44,19 @@ nav button b{display:block;font-size:20px;line-height:1.2}nav button.on{color:va
 .sw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
 .sw input{width:24px;height:24px;flex:none;accent-color:var(--green)}
 .srow{padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+
+.accrow{display:flex;align-items:center;gap:12px;margin:10px 0 2px}
+.av{width:42px;height:42px;border-radius:50%;background:#214a34;color:var(--green);display:grid;place-items:center;font-weight:900;font-size:18px;flex:none}
+.st{display:flex;gap:12px;padding:13px 0;border-top:1px solid var(--line)}.st:first-child{border-top:0}
+.ic{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:14px;font-weight:900;background:#26302a;color:var(--muted)}
+.ic.ok{background:var(--green);color:#092015}
+.sb{flex:1;min-width:0}.sb b{display:block;font-size:15px}.sb .muted{font-size:12px;margin-top:2px}
+.acts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;align-items:center}
+.okt{color:var(--green);font-weight:800;font-size:13px;margin-top:6px;display:flex;gap:10px;align-items:center}
+.lnk{background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;padding:0;margin:0;width:auto}
 </style></head><body><main>
 
-<div class="head"><div class="logo">K</div><div><h1>Kick Drops Yardımcısı</h1><div class="sub" style="font-size:12px">Arka planda yayın izler · v2.3</div></div></div>
+<div class="head"><div class="logo">K</div><div><h1>Kick Drops Yardımcısı</h1><div class="sub" style="font-size:12px">Arka planda yayın izler · v2.4</div></div></div>
 
 <!-- ============ FARM ============ -->
 <section id="tab-farm">
@@ -108,9 +118,8 @@ nav button b{display:block;font-size:20px;line-height:1.2}nav button.on{color:va
 <section id="tab-set" hidden>
   <div class="card">
     <div class="row"><h2>Kick hesabı</h2><span id="acc" class="pill off">—</span></div>
-    <button class="primary" onclick="App.openKick('https://kick.com/')">Giriş yap</button>
-    <button class="secondary" onclick="if(confirm('Kick oturumu kapatılsın mı?'))App.logout()">Çıkış yap</button>
-    <p class="note">Giriş bir kez yapılır, oturum saklanır. E-posta ile giriş önerilir (Google/Apple girişi uygulama içi tarayıcıda engellenebilir). Giriş bittikten sonra ◀ Panel ile geri dön. Farm çalışırken bu ekran sadece mevcut yayını gösterir.</p>
+    <div id="accbox"></div>
+    <p id="accnote" class="note">Giriş bir kez yapılır, oturum saklanır. E-posta ile giriş önerilir (Google/Apple girişi uygulama içi tarayıcıda engellenebilir). Giriş bittikten sonra ◀ Panel ile geri dön. Farm çalışırken bu ekran sadece mevcut yayını gösterir.</p>
   </div>
 
   <div class="card">
@@ -124,15 +133,9 @@ nav button b{display:block;font-size:20px;line-height:1.2}nav button.on{color:va
   </div>
 
   <div class="card">
-    <h2>Ekran kapalıyken çalışması için</h2>
-    <button class="secondary" onclick="App.batterySettings()">Pil optimizasyonunu kapat</button>
-    <button class="secondary" onclick="App.appSettings()">Uygulama ayarlarını aç</button>
-    <ol>
-      <li>Uygulama ayarları → <b>Pil tasarrufu</b> → <b>Kısıtlama yok</b></li>
-      <li><b>Otomatik başlatma</b>yı aç</li>
-      <li>Son uygulamalar ekranında uygulamanın kartını aşağı çekip <b>kilitle</b></li>
-      <li>Bildirim iznini ver; "Arka plan izleme" bildirimi kapalı olmamalı</li>
-    </ol>
+    <div class="row"><h2>Ekran kapalıyken çalışması için</h2><span id="setpill" class="pill off">—</span></div>
+    <div id="setup" style="margin-top:6px"></div>
+    <p class="note">Pil ve bildirim durumu sistemden otomatik okunur. Diğerleri telefonda otomatik algılanamaz; yaptığında "Yaptım"a bas. Durumlar uygulama kapanıp açılsa da saklanır.</p>
   </div>
 
   <div class="card">
@@ -176,7 +179,7 @@ function show(t){
   try{localStorage.setItem('tab',t)}catch(e){}
   window.scrollTo(0,0);
   if(t==='drops'||t==='farm'){var at=App.getDropsAt();if(!at||Date.now()-at>120000)refreshDrops();else readDrops(true)}
-  if(t==='set')readNet();
+  if(t==='set'){readNet();refreshSetup()}
 }
 
 // ---------- farm ----------
@@ -195,7 +198,7 @@ function poll(){
   $('ord').textContent=run?((st.idx+1)+' / '+st.total):'—';
   $('go').textContent=run?'Durdur':'Başlat';
   $('go').className=run?'danger':'primary';
-  pill($('acc'),st.loggedIn?'Oturum çerezi bulundu':'Oturum bulunamadı',st.loggedIn?'':'warn');
+  if(!$('tab-set').hidden)refreshSetup();
   renderList();
 }
 function toggle(){
@@ -445,6 +448,71 @@ function readNet(){
   }).join('\n');
 }
 
+// ---------- hesap + kurulum durumu ----------
+var setupSig='',lastAcctTry=0;
+function parseAcct(a){try{return a?JSON.parse(a):{}}catch(e){return {}}}
+function maskMail(m){var p=String(m||'').split('@');return (p.length===2&&p[0])?(p[0].slice(0,2)+'***@'+p[1]):''}
+function refreshSetup(){
+  var s;try{s=JSON.parse(App.getSetup())}catch(e){return}
+  // giris var ama hesap adi henuz okunmadiysa dakikada bir iste
+  if(s.loggedIn&&!parseAcct(s.acct).username&&Date.now()-lastAcctTry>60000){lastAcctTry=Date.now();App.refreshAccount()}
+  var man={restrict:App.getPref('doneRestrict','0')==='1',autostart:App.getPref('doneAutostart','0')==='1',lock:App.getPref('doneLock','0')==='1'};
+  var sig=JSON.stringify([s,man]);
+  if(sig===setupSig)return;
+  setupSig=sig;
+  renderAccount(s);renderSetup(s,man);
+}
+function renderAccount(s){
+  var box=$('accbox');box.textContent='';
+  $('accnote').hidden=!!s.loggedIn;
+  if(s.loggedIn){
+    var a=parseAcct(s.acct);
+    pill($('acc'),'Giriş yapıldı','');
+    var row=el('div','accrow');
+    row.appendChild(el('div','av',(a.username||'K').charAt(0).toUpperCase()));
+    var t=el('div','');t.appendChild(el('b','',a.username||'Kick hesabı'));
+    var sub=maskMail(a.email)||(a.username?'':'Hesap bilgisi okunuyor…');
+    if(sub)t.appendChild(el('div','muted',sub)).style.fontSize='13px';
+    row.appendChild(t);box.appendChild(row);
+    var out=el('button','danger','Çıkış yap');
+    out.onclick=function(){if(confirm('Kick oturumu kapatılsın mı?')){App.logout();setTimeout(refreshSetup,500)}};
+    box.appendChild(out);
+  }else{
+    pill($('acc'),'Giriş yapılmadı','warn');
+    var b=el('button','primary','Giriş yap');
+    b.onclick=function(){App.openKick('https://kick.com/')};
+    box.appendChild(b);
+  }
+}
+function renderSetup(s,man){
+  var items=[
+    {t:'Pil optimizasyonu kapalı',d:'Arka planda kesintisiz çalışması için gerekli',done:!!s.batteryOk,act:'Kapat',fn:function(){App.batterySettings()}},
+    {t:'Bildirim izni',d:'"Arka plan izleme" bildirimi görünmeli',done:!!s.notifOk,act:'İzin ver',fn:function(){App.notifSettings()}},
+    {t:'Pil tasarrufu: Kısıtlama yok',d:'Uygulama ayarları → Pil tasarrufu → Kısıtlama yok',key:'doneRestrict',done:man.restrict,act:'Ayarları aç',fn:function(){App.appSettings()}},
+    {t:'Otomatik başlatma açık',d:'Uygulama ayarları → Otomatik başlatma',key:'doneAutostart',done:man.autostart,act:'Ayarları aç',fn:function(){App.appSettings()}},
+    {t:'Son uygulamalarda kilitli',d:'Son uygulamalar ekranında kartı aşağı çekip kilitle',key:'doneLock',done:man.lock}
+  ];
+  var box=$('setup');box.textContent='';var n=0;
+  items.forEach(function(it){
+    if(it.done)n++;
+    var row=el('div','st');
+    row.appendChild(el('div','ic'+(it.done?' ok':''),it.done?'✓':'○'));
+    var b=el('div','sb');b.appendChild(el('b','',it.t));b.appendChild(el('div','muted',it.d));
+    if(it.done){
+      var ok=el('div','okt');ok.appendChild(el('span','','Tamamlandı'));
+      if(it.key){var u=el('button','lnk','Geri al');u.onclick=function(){App.setPref(it.key,'0');refreshSetup()};ok.appendChild(u)}
+      b.appendChild(ok);
+    }else{
+      var acts=el('div','acts');
+      if(it.fn){var a1=el('button','primary small',it.act);a1.onclick=it.fn;acts.appendChild(a1)}
+      if(it.key){var a2=el('button','secondary small','Yaptım');a2.onclick=function(){App.setPref(it.key,'1');refreshSetup()};acts.appendChild(a2)}
+      b.appendChild(acts);
+    }
+    row.appendChild(b);box.appendChild(row);
+  });
+  pill($('setpill'),n+'/'+items.length+' tamamlandı',n===items.length?'':'warn');
+}
+
 // ---------- ayarlar ----------
 function initSettings(){
   $('s-notif').checked=App.getPref('notifySwitch','1')==='1';
@@ -460,7 +528,7 @@ document.addEventListener('click',function(e){
   [].forEach.call(g.children,function(x){x.className=(x===b?'on':'')});
 });
 
-initSettings();loadChannels();poll();readDrops();
+initSettings();loadChannels();poll();readDrops();refreshSetup();
 var t0='farm';try{t0=localStorage.getItem('tab')||'farm'}catch(e){}
 show(['farm','drops','set'].indexOf(t0)>=0?t0:'farm');
 setInterval(poll,1500);setInterval(readDrops,5000);

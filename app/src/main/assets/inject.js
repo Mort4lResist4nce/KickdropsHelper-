@@ -130,6 +130,20 @@
   setInterval(tick, 5000);
   setTimeout(tick, 1500);
 
+  // Giris yapan hesabin adini oku (yalnizca Ayarlar ekraninda gostermek icin).
+  window.__kdhUser = function () {
+    var tok = '';
+    try { var m = document.cookie.match(/(?:^|; )session_token=([^;]*)/); if (m) tok = decodeURIComponent(m[1]); } catch (e) {}
+    var hd = { 'Accept': 'application/json' };
+    if (tok) hd['Authorization'] = 'Bearer ' + tok;
+    fetch('https://kick.com/api/v1/user', { credentials: 'include', headers: hd })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        if (j && (j.username || j.email)) KickBridge.user(JSON.stringify({ username: j.username || '', email: j.email || '' }));
+      }).catch(function () {});
+  };
+  setTimeout(window.__kdhUser, 3000);
+
   // Kick'in kendi API'sinden kampanya / ilerleme verisi (oturum cerezleri ile).
   window.__kdhDrops = function () {
     var tok = '';
