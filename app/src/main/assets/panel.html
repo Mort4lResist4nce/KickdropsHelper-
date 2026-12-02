@@ -307,6 +307,19 @@ function rType(rw){
   var im=imgOf(rw).toLowerCase();
   if(/\/badges?\//.test(im))return 'badge';
   if(/\/emotes?\//.test(im))return 'emote';
+  // Kick alan adini farkli/ic ice verdiyse: nesnedeki (2 seviye) tum metin degerlerinde ara
+  var vals=[];
+  (function walk(o,d){
+    if(!o||d>2)return;
+    Object.keys(o).forEach(function(k){
+      var v=o[k];
+      if(typeof v==='string')vals.push(v.toLowerCase());
+      else if(v&&typeof v==='object'&&!Array.isArray(v))walk(v,d+1);
+    });
+  })(rw,0);
+  var all=vals.join(' ');
+  if(/badge|rozet/.test(all))return 'badge';
+  if(/emote/.test(all))return 'emote';
   return '';
 }
 function addReward(m,rw){

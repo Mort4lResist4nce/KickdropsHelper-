@@ -73,6 +73,19 @@
 
   // 160p'yi sec; yoksa listedeki en dusuk cozunurluk (sirali secim ilk = en dusuk). Kick arayuzu degisirse
   // basarisiz olabilir; gercek cozunurluk rapor edilir ve tutmazsa tekrar denenir.
+  function press(e) {
+    try {
+      ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach(function (t) {
+        var C = /^pointer/.test(t) && window.PointerEvent ? PointerEvent : MouseEvent;
+        e.dispatchEvent(new C(t, { bubbles: true, cancelable: true, view: window }));
+      });
+    } catch (x) {}
+    e.click();
+  }
+  function qdiag(txt) {
+    try { KickBridge.netlog(JSON.stringify({ u: 'diag://kalite ' + String(txt).slice(0, 280), s: 0, m: 'Q', b: '', t: Date.now() })); } catch (x) {}
+  }
+
   function lowQuality() {
     qBusy = true; qTries++; qLast = Date.now();
     var rel = setTimeout(function () { qBusy = false; }, 3000);
@@ -82,8 +95,8 @@
       var s = btns.filter(function (b) {
         return /(settings|ayar|quality|kalite)/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.title || ''));
       })[0];
-      if (!s) { end(); return; }
-      s.click();
+      if (!s) { if (qTries <= 3) qdiag('ayar dugmesi yok; butonlar: ' + btns.slice(0, 15).map(function (b) { return (b.getAttribute('aria-label') || b.title || b.textContent || '').trim().slice(0, 14); }).join('|')); end(); return; }
+      press(s);
       setTimeout(function () {
         try {
           var items = [].slice.call(document.querySelectorAll('button,[role=menuitem],[role=option],li,div'));
@@ -93,19 +106,22 @@
           });
           // en ic (yaprak) oge: kapsayici div'e degil, gercek menu satirina tikla
           var q = cand.filter(function (i) { return !cand.some(function (o) { return o !== i && i.contains(o); }); })[0];
-          if (!q) { end(); return; }
-          q.click();
+          if (!q) { if (qTries <= 3) qdiag('Kalite satiri yok; menu: ' + [].slice.call(document.querySelectorAll('[role^=menuitem],[role=option],[role=menu] *')).slice(0, 12).map(function (i) { return (i.textContent || '').trim().slice(0, 14); }).join('|')); end(); return; }
+          press(q);
           setTimeout(function () {
             try {
-              var opts = [].slice.call(document.querySelectorAll('[role=menuitem],[role=option],button,li')).filter(function (i) {
-                return /^\s*\d{3,4}p/.test(i.textContent || '');
+              var opts = [].slice.call(document.querySelectorAll('[role^=menuitem],[role=option],button,li,div')).filter(function (i) {
+                return i.children.length < 3 && /^\s*\d{3,4}p/.test(i.textContent || '');
               });
               if (opts.length) {
                 opts.sort(function (a, b) { return parseInt(a.textContent, 10) - parseInt(b.textContent, 10); });
                 var pick = opts.filter(function (o) { return /^\s*160p/.test(o.textContent || ''); })[0] || opts[0];
-                pick.click();
+                press(pick);
                 qTarget = parseInt(pick.textContent, 10) || 0;
                 qDone = (pick.textContent || '').trim().slice(0, 12);
+                if (qTries <= 3) qdiag('secilen ' + qDone + ' secenekler: ' + opts.map(function (o) { return (o.textContent || '').trim().slice(0, 10); }).join('|'));
+              } else if (qTries <= 3) {
+                qdiag('secenek yok');
               }
             } catch (e) {}
             end();
