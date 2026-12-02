@@ -118,7 +118,6 @@ public class WatchService extends Service {
         State.total = c.length;
         State.startedAt = System.currentTimeMillis();
         State.msg = resumed ? "Servis yeniden başlatıldı" : "Başlatılıyor…";
-        Store.setActive(this, chans, idx);
 
         acquireLocks();
         registerNet();
@@ -338,7 +337,11 @@ public class WatchService extends Service {
 
     // ---- bildirimler ----
 
+    private boolean channelsMade;
+
     private void createChannels() {
+        if (channelsMade) return;
+        channelsMade = true;
         NotificationManager nm = getSystemService(NotificationManager.class);
         NotificationChannel w = new NotificationChannel(CH_WATCH, "Arka plan izleme", NotificationManager.IMPORTANCE_LOW);
         w.setShowBadge(false);

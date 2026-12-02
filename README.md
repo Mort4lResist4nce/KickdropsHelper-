@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v2.2
+# Kick Drops Yardımcısı (Android) v2.6
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -14,7 +14,7 @@ Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
 
 Kick'e yalnızca **bir kez giriş** için girersin; gerisi uygulamanın içinde:
 
-- **Farm:** Başlat/Durdur, izlenen yayın, **aktif kampanyalar ve ödül ilerlemesi**, yayın sırası. Çalışırken yayın ekleyip silebilir, sırayı değiştirebilirsin.
+- **Farm:** Başlat/Durdur, izlenen yayın, **yalnızca ilerlemesi %1 ve üzeri olan aktif kampanyalar** (%0 olanlar yalnızca Drops'ta), yayın sırası. Çalışırken yayın ekleyip silebilir, sırayı değiştirebilirsin.
 - **Drops:** Kick'ten gelen kampanyalar (**Aktif / Tamamlanan / Hepsi**), ödüller ve ilerleme çubukları. Yalnızca **Emote ve Badge** ödülleri (orijinal görselleriyle) gösterilir, oyun içi itemler gizlenir. Her kampanya tek kategoridedir: Aktif / Tamamlanan (süresi dolan veya tüm ödülleri %100) ve henüz başlamamış kampanyalar yalnızca Hepsi'nde görünür. **Canlı yayın bul** kategori sayfasından yayın listeler, **＋ Ekle** ile sıraya alırsın.
 - **Ayarlar:** Hesap (girişliyse kullanıcı adı ve Çıkış yap, değilse Giriş yap), kurulum adımları (pil optimizasyonu ve bildirim izni sistemden otomatik okunur, tamamlanınca yeşil tik ve "Tamamlandı"; diğer adımlar "Yaptım" ile işaretlenir ve saklanır), genel ayarlar (yayın değişince bildirim, çevrimdışı yayını yeniden deneme süresi, kampanya verisi yenileme sıklığı), MIUI pil ayarları, sandık/ödül tanılama günlüğü.
 

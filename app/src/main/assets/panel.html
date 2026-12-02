@@ -173,7 +173,7 @@ nav button b{display:block;font-size:20px;line-height:1.2}nav button.on{color:va
 </nav>
 
 <script>
-var st=null, channels=[], filt='active', lastAt=0, lastData=null;
+var st=null, channels=[], filt='active', lastAt=0, lastData=null, lastB=null;
 function $(i){return document.getElementById(i)}
 function fmt(ms){var s=Math.floor(ms/1000);function p(n){return (n<10?'0':'')+n}return p(Math.floor(s/3600))+':'+p(Math.floor(s%3600/60))+':'+p(s%60)}
 function pill(el,txt,cls){el.textContent=txt;el.className='pill '+(cls||'')}
@@ -190,6 +190,7 @@ function show(t){
 
 // ---------- farm ----------
 function poll(){
+  if(document.hidden)return;
   try{st=JSON.parse(App.getState())}catch(e){return}
   var run=st.running;
   if(!run) pill($('pill'),'Durduruldu','off');
@@ -351,6 +352,7 @@ function left(m){
   return d>0?(d+' gün '+(h%24)+' sa kaldı'):(h+' saat kaldı');
 }
 function allDone(m){return m.rewards.length>0&&m.rewards.every(function(r){return r.pct!==null&&r.pct>=99.95})}
+function started(m){return m.rewards.some(function(r){return r.pct!==null&&r.pct>=1})}
 function inProg(m){return m.rewards.some(function(r){return r.pct!==null&&r.pct>0&&r.pct<99.95})}
 // Her kampanya TAM BIR kategoride: done (bitti/hepsi %100) > soon (baslamadi) > active
 function cls(m){if(state(m)==='ended'||allDone(m))return 'done';return state(m)==='soon'?'soon':'active'}
@@ -411,8 +413,8 @@ function sortCamps(list){
 }
 function renderDrops(){
   var box=$('camps');box.textContent='';
-  if(!lastData)return;
-  var b=build(lastData);
+  if(!lastB)return;
+  var b=lastB;
   $('derr').textContent=b.errs.length?('Alınamayan: '+b.errs.join('; ')):'';
   var cnt={active:0,done:0,all:b.camps.length};
   b.camps.forEach(function(m){var k=cls(m);if(k==='active')cnt.active++;else if(k==='done')cnt.done++});
@@ -427,12 +429,12 @@ function renderDrops(){
 }
 function renderFarm(){
   var box=$('fcamps');box.textContent='';
-  if(!lastData){box.appendChild(el('div','note','Kampanya verisi bekleniyor…'));return}
-  var b=build(lastData);
-  var list=b.camps.filter(function(m){return cls(m)==='active'});
+  if(!lastB){box.appendChild(el('div','note','Kampanya verisi bekleniyor…'));return}
+  var b=lastB;
+  var list=b.camps.filter(function(m){return cls(m)==='active'&&started(m)});
   sortCamps(list);
   if(!list.length){
-    box.appendChild(el('div','note',b.camps.length?'Şu an aktif kampanya yok.':(b.hiddenCamps?'Emote veya Badge ödülü olan kampanya yok.':'Kampanya okunamadı'+(b.errs.length?': '+b.errs.join('; '):'. Ayarlar sekmesinden giriş yaptığından emin ol.'))));return;
+    box.appendChild(el('div','note',b.camps.length?'İlerlemeye başladığın aktif kampanya yok (%1 ve üzeri). Tüm kampanyalar Drops sekmesinde.':(b.hiddenCamps?'Emote veya Badge ödülü olan kampanya yok.':'Kampanya okunamadı'+(b.errs.length?': '+b.errs.join('; '):'. Ayarlar sekmesinden giriş yaptığından emin ol.'))));return;
   }
   list.forEach(function(m){box.appendChild(campCard(m,false))});
 }
@@ -441,19 +443,24 @@ document.getElementById('seg').addEventListener('click',function(e){
   filt=f;[].forEach.call(document.querySelectorAll('#seg button'),function(b){b.className=(b.dataset.f===f?'on':'')});
   renderDrops();
 });
+var dropsIv=null;
 function refreshDrops(){
   pill($('dat'),'isteniyor…','warn');pill($('fdat'),'isteniyor…','warn');App.refreshDrops();
-  var n=0,iv=setInterval(function(){readDrops();if(App.getDropsAt()>lastAt||++n>20)clearInterval(iv)},1500);
+  clearInterval(dropsIv);var n=0;
+  dropsIv=setInterval(function(){readDrops();if(App.getDropsAt()>lastAt||++n>20)clearInterval(dropsIv)},1500);
 }
 function readDrops(force){
-  var raw=App.getDrops(),at=App.getDropsAt();
-  if(!raw){return}
-  if(at===lastAt&&!force)return;
+  if(document.hidden&&!force)return;
+  var at=App.getDropsAt();
+  if(!at||(at===lastAt&&!force))return;
+  var raw=App.getDrops();
+  if(!raw)return;
   lastAt=at;
   try{lastData=JSON.parse(raw)}catch(e){return}
+  lastB=build(lastData);
   var tm=new Date(lastData.at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' · Kick';
   pill($('dat'),tm,'');pill($('fdat'),tm,'');
-  var hb=build(lastData).hidden;
+  var hb=lastB.hidden;
   $('raw').textContent=(hb.length?('Gizlenen (Emote/Badge olarak tanınmayan) ödüller:\n- '+hb.join('\n- ')+'\n\n'):'')+JSON.stringify((lastData.results||[]).map(function(r){return {url:r.url,status:r.status,body:(r.body||r.error||'').slice(0,3000)}}),null,1);
   renderDrops();renderFarm();
 }
@@ -585,4 +592,5 @@ initSettings();loadChannels();poll();readDrops();refreshSetup();
 var t0='farm';try{t0=localStorage.getItem('tab')||'farm'}catch(e){}
 show(['farm','drops','set'].indexOf(t0)>=0?t0:'farm');
 setInterval(poll,1500);setInterval(readDrops,5000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){poll();readDrops(true)}});
 </script></body></html>

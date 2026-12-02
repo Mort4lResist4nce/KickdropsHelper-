@@ -100,7 +100,7 @@ public final class KickWeb {
             public void onPageFinished(WebView v, String url) {
                 host = hostOf(url);
                 if (isKick(host)) {
-                    v.evaluateJavascript(inject, null);
+                    v.evaluateJavascript("window.__kdhNet=" + !State.running + ";" + inject, null);
                     if (pendingJs != null) {
                         final String js = pendingJs;
                         pendingJs = null;
@@ -330,6 +330,8 @@ public final class KickWeb {
                 o.put("slug", scrapeSlug);
                 streamsJson = o.toString();
                 streamsAt = System.currentTimeMillis();
+                // Sonuc alindi: gizli sayfayi bosalt (bellek/pil).
+                main.post(() -> scraper.loadUrl("about:blank"));
             } catch (Exception ignored) {
             }
         }

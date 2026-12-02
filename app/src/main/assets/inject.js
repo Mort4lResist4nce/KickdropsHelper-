@@ -17,7 +17,9 @@
   try {
     // Yalnizca Kick'in kendi API cagrilari (analitik/reklam istekleri elenir).
     var RX = { test: function (u) {
-      try { var l = new URL(String(u), location.href); return /(^|\.)kick\.com$/i.test(l.hostname) && /\/api\//.test(l.pathname); } catch (e) { return false; }
+      try {
+        if (window.__kdhNet === false) return false; // Farm calisirken govde kopyalama yok (pil/bellek)
+        var l = new URL(String(u), location.href); return /(^|\.)kick\.com$/i.test(l.hostname) && /\/api\//.test(l.pathname); } catch (e) { return false; }
     } };
     var nlog = function (u, st, m, body) {
       try { KickBridge.netlog(JSON.stringify({ u: String(u).slice(0, 300), s: st, m: m || 'GET', b: (body || '').slice(0, 900), t: Date.now() })); } catch (e) {}
@@ -142,7 +144,11 @@
         if (j && (j.username || j.email)) KickBridge.user(JSON.stringify({ username: j.username || '', email: j.email || '' }));
       }).catch(function () {});
   };
-  setTimeout(window.__kdhUser, 3000);
+  // Hesap adini 6 saatte bir ve yalnizca gerekirse iste (her yayin yenilemesinde degil).
+  try {
+    var lu = +localStorage.getItem('kdh_u') || 0;
+    if (Date.now() - lu > 21600000) { localStorage.setItem('kdh_u', String(Date.now())); setTimeout(window.__kdhUser, 3000); }
+  } catch (e) {}
 
   // Kick'in kendi API'sinden kampanya / ilerleme verisi (oturum cerezleri ile).
   window.__kdhDrops = function () {
