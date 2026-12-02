@@ -210,12 +210,21 @@
       'https://web.kick.com/api/v1/drops/progress',
       'https://web.kick.com/api/v1/drops/campaigns'
     ];
-    Promise.all(eps.map(function (u) {
+    // Ag hatasinda (sayfa yenilenirken/gecici kesinti/preflight reddi) yeniden dene:
+    // 1) Bearer + cerez  2) yalnizca cerez  3) tekrar Bearer (2 sn sonra)
+    function get(u, n) {
+      var useTok = tok && n !== 1;
       var hd = { 'Accept': 'application/json' };
-      if (tok) hd['Authorization'] = 'Bearer ' + tok;
+      if (useTok) hd['Authorization'] = 'Bearer ' + tok;
       return fetch(u, { credentials: 'include', headers: hd }).then(function (r) {
         return r.text().then(function (t) { return { url: u, status: r.status, body: t.slice(0, 200000) }; });
-      }).catch(function (e) { return { url: u, status: 0, error: String(e) }; });
+      }).catch(function (e) {
+        if (n >= 2) return { url: u, status: 0, error: String(e) };
+        return new Promise(function (ok) { setTimeout(ok, n === 0 ? 300 : 2000); }).then(function () { return get(u, n + 1); });
+      });
+    }
+    Promise.all(eps.map(function (u) {
+      return get(u, 0);
     })).then(function (res) {
       try { KickBridge.drops(JSON.stringify({ at: Date.now(), results: res })); } catch (e) {}
     });

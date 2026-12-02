@@ -289,6 +289,8 @@ public final class KickWeb {
         @JavascriptInterface
         public void drops(String json) {
             if (!trusted()) return;
+            // Gecici ag hatasi: elde iyi veri varsa onu silme.
+            if (json != null && !json.contains("\"status\":200") && !dropsJson.isEmpty()) return;
             dropsJson = json;
             dropsAt = System.currentTimeMillis();
         }

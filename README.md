@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.0
+# Kick Drops Yardımcısı (Android) v3.1
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
