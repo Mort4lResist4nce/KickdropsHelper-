@@ -83,51 +83,65 @@
     e.click();
   }
   function qdiag(txt) {
-    try { KickBridge.netlog(JSON.stringify({ u: 'diag://kalite ' + String(txt).slice(0, 280), s: 0, m: 'Q', b: '', t: Date.now() })); } catch (x) {}
+    try { KickBridge.netlog(JSON.stringify({ u: 'diag://kalite ' + String(txt).slice(0, 700), s: 0, m: 'Q', b: '', t: Date.now() })); } catch (x) {}
   }
 
+  function findOpts() {
+    return [].slice.call(document.querySelectorAll('[role^=menuitem],[role=option],button,li,div,span')).filter(function (i) {
+      var t = (i.textContent || '').trim();
+      return i.children.length < 3 && t.length < 16 && /^\d{3,4}p/.test(t);
+    });
+  }
+  function leafDump() {
+    return [].slice.call(document.querySelectorAll('body *')).filter(function (e) {
+      var t = (e.textContent || '').trim();
+      return !e.children.length && t.length > 0 && t.length < 20;
+    }).slice(-30).map(function (e) { return e.textContent.trim(); }).join('|');
+  }
+  function choose(opts) {
+    opts.sort(function (a, b) { return parseInt(a.textContent, 10) - parseInt(b.textContent, 10); });
+    var pick = opts.filter(function (o) { return /^\s*160p/.test(o.textContent || ''); })[0] || opts[0];
+    press(pick);
+    qTarget = parseInt(pick.textContent, 10) || 0;
+    qDone = (pick.textContent || '').trim().slice(0, 12);
+    if (qTries <= 3) qdiag('secilen ' + qDone + ' secenekler: ' + opts.map(function (o) { return (o.textContent || '').trim().slice(0, 10); }).join('|'));
+  }
+
+  // 160p'yi sec; yoksa en dusuk. Menu once dogrudan secenekleri, yoksa "Kalite" satirini arar.
   function lowQuality() {
     qBusy = true; qTries++; qLast = Date.now();
-    var rel = setTimeout(function () { qBusy = false; }, 3000);
+    var rel = setTimeout(function () { qBusy = false; }, 4000);
     function end() { clearTimeout(rel); qBusy = false; }
     try {
-      var btns = [].slice.call(document.querySelectorAll('button,[role=button]'));
-      var s = btns.filter(function (b) {
-        return /(settings|ayar|quality|kalite)/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.title || ''));
-      })[0];
-      if (!s) { if (qTries <= 3) qdiag('ayar dugmesi yok; butonlar: ' + btns.slice(0, 15).map(function (b) { return (b.getAttribute('aria-label') || b.title || b.textContent || '').trim().slice(0, 14); }).join('|')); end(); return; }
+      var btns = [].slice.call(document.querySelectorAll('button,[role=button]')).filter(function (b) {
+        return /(settings|ayar|quality|kalite|gear|cog)/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.title || '') + ' ' + (b.className && b.className.baseVal === undefined ? b.className : ''));
+      });
+      var v = document.querySelector('video');
+      var box = v && v.parentElement && v.parentElement.parentElement;
+      var s = (box && btns.filter(function (b) { return box.contains(b); })[0]) || btns[0];
+      if (!s) { if (qTries <= 3) qdiag('ayar dugmesi yok'); end(); return; }
       press(s);
       setTimeout(function () {
         try {
-          var items = [].slice.call(document.querySelectorAll('button,[role=menuitem],[role=option],li,div'));
-          var cand = items.filter(function (i) {
+          var o = findOpts();
+          if (o.length) { choose(o); end(); return; }
+          var cand = [].slice.call(document.querySelectorAll('button,[role^=menuitem],li,div,span')).filter(function (i) {
             var t = (i.textContent || '').trim();
-            return /quality|kalite/i.test(t) && t.length < 30;
+            return /^(quality|kalite|resolution|çözünürlük|auto|otomatik)/i.test(t) && t.length < 30;
           });
-          // en ic (yaprak) oge: kapsayici div'e degil, gercek menu satirina tikla
-          var q = cand.filter(function (i) { return !cand.some(function (o) { return o !== i && i.contains(o); }); })[0];
-          if (!q) { if (qTries <= 3) qdiag('Kalite satiri yok; menu: ' + [].slice.call(document.querySelectorAll('[role^=menuitem],[role=option],[role=menu] *')).slice(0, 12).map(function (i) { return (i.textContent || '').trim().slice(0, 14); }).join('|')); end(); return; }
+          var q = cand.filter(function (i) { return !cand.some(function (x) { return x !== i && i.contains(x); }); })[0];
+          if (!q) { if (qTries <= 3) qdiag('Kalite satiri yok; dugme=' + (s.getAttribute('aria-label') || s.title || '?') + ' metinler: ' + leafDump()); end(); return; }
           press(q);
           setTimeout(function () {
             try {
-              var opts = [].slice.call(document.querySelectorAll('[role^=menuitem],[role=option],button,li,div')).filter(function (i) {
-                return i.children.length < 3 && /^\s*\d{3,4}p/.test(i.textContent || '');
-              });
-              if (opts.length) {
-                opts.sort(function (a, b) { return parseInt(a.textContent, 10) - parseInt(b.textContent, 10); });
-                var pick = opts.filter(function (o) { return /^\s*160p/.test(o.textContent || ''); })[0] || opts[0];
-                press(pick);
-                qTarget = parseInt(pick.textContent, 10) || 0;
-                qDone = (pick.textContent || '').trim().slice(0, 12);
-                if (qTries <= 3) qdiag('secilen ' + qDone + ' secenekler: ' + opts.map(function (o) { return (o.textContent || '').trim().slice(0, 10); }).join('|'));
-              } else if (qTries <= 3) {
-                qdiag('secenek yok');
-              }
+              var o2 = findOpts();
+              if (o2.length) choose(o2);
+              else if (qTries <= 3) qdiag('secenek yok; metinler: ' + leafDump());
             } catch (e) {}
             end();
-          }, 500);
+          }, 700);
         } catch (e) { end(); }
-      }, 500);
+      }, 700);
     } catch (e) { end(); }
   }
 

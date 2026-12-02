@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v2.9
+# Kick Drops Yardımcısı (Android) v3.0
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -71,3 +71,7 @@ Sabit imza anahtarını kullanmak istersen: `base64 -d app/kdh.keystore.b64 > ap
 - `assets/scrape.js` — kategori sayfasından canlı yayın listesi
 - `assets/panel.html` — Türkçe arayüz (siyah/yeşil)
 - `MainActivity.java`, `Store.java`, `State.java`
+
+## Arayüz sesleri (v3.0)
+
+Kısa, düşük seviyeli sesler (tıklama, sekme geçişi, işlem tamamlama, yayın değişimi). Ayarlar → Genel ayarlar → **Arayüz sesleri** ile açılıp kapanır, tercih saklanır. Sesler uygulama içinde üretilir, dosya yoktur. Android bildirim sesi sistem ayarlarından yönetilir.
