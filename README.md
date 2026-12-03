@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.4
+# Kick Drops Yardımcısı (Android) v3.5
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -89,3 +89,7 @@ Farm çalışırken her oynatıcı oturumunda (her yayın/yeniden yükleme) Kick
 ## Akıcılık (v3.4)
 
 Dokunma gecikmesine karşı: ses artık dokunmanın görsel tepkisinden sonra çalınır (ses bağlamı boştayken oluşturulur); butonlara `touch-action: manipulation`; oturum denetimi (çerez) 5 sn önbelleğe alınır. Kick sayfası panelle aynı WebView sürecini paylaştığından, Farm sırasında Kick sayfasında resimler, analitik/çerez-onay betikleri ve CSS animasyonları kapatılır (yalnızca izleme sırasında; giriş/gezinme etkilenmez).
+
+## Ödül görselleri (v3.5)
+
+Her Emote/Badge için görsel, ödülün kendi nesnesinden (iç içe alanlar ve dizi/boyut seçenekleri dahil) en yüksek kaliteli sürüm seçilerek alınır; kategori/oyun görselleri ödüle karıştırılmaz. Küçük boyut parametreleri büyütülür. Görsel yoksa ya da yüklenemezse harf yerine Emote/Badge'e uygun varsayılan simge gösterilir.

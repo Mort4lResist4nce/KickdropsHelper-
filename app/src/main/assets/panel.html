@@ -352,13 +352,48 @@ function slugOf(x){
   var s=typeof x==='string'?x:(x.slug||x.username||x.channel_slug||(x.channel&&(x.channel.slug||x.channel.username))||'');
   return /^[A-Za-z0-9_\-]{1,40}$/.test(s)?s:'';
 }
-function imgOf(o){
-  var c=[o.image_url,o.imageUrl,o.image,o.icon_url,o.icon,o.thumbnail_url,o.asset_url];
-  if(o.image&&typeof o.image==='object')c.unshift(o.image.url,o.image.src);
-  for(var i=0;i<c.length;i++){var u=c[i];if(typeof u==='string'&&/^(https?:)?\/\//.test(u))return u.indexOf('//')===0?'https:'+u:u}
-  return '';
+// Odul gorseli: yalnizca odulun KENDI nesnesinden (kategori/kurum/oyun gorselleri alinmaz), en iyi kalite secilir.
+var IMG_EXT=/\.(png|jpe?g|webp|gif|avif|svg)(\?|#|$)/i, IMG_SKIP=/categor|game|organi|logo|banner|avatar|channel|profile|owner|streamer|campaign/i;
+function imgBest(o){
+  var best=null;
+  (function walk(v,path,d,ctx){
+    if(d>3||v===null||v===undefined)return;ctx=ctx||'';
+    if(typeof v==='string'){
+      var abs=/^(https?:)?\/\//.test(v),key=path[path.length-1]||'',full=path.join('.')+' '+ctx;
+      var isImg=IMG_EXT.test(v)||(abs&&/image|img|icon|thumb|picture|artwork|asset/i.test(key));
+      if(!isImg||IMG_SKIP.test(full))return;
+      var sc=(IMG_EXT.test(v)?10:4)+(abs?5:0);
+      if(/origin|full|large|high|hires|big/i.test(full))sc+=6;
+      if(/^(image_url|imageurl|url|src|image)$/i.test(key))sc+=3;
+      if(/thumb|small|mini|tiny|preview|blur|placeholder/i.test(full))sc-=4;
+      if(!best||sc>best.sc)best={u:v,sc:sc};
+      return;
+    }
+    if(Array.isArray(v)){v.forEach(function(x,i){walk(x,path.concat(String(i)),d+1,ctx)});return}
+    if(typeof v==='object'){
+      // yan alanlar (size/variant/type...) kalite ipucu olarak puanlamaya katilir
+      var hint=ctx+' '+['size','variant','type','kind','name','label','quality'].map(function(k){return typeof v[k]==='string'?v[k]:''}).join(' ');
+      Object.keys(v).forEach(function(k){walk(v[k],path.concat(k),d+1,hint)});
+    }
+  })(o,[],0,'');
+  return best;
 }
+function fixImg(u){
+  if(u.indexOf('//')===0)u='https:'+u;
+  else if(!/^https?:\/\//.test(u))u='https://ext.cdn.kick.com/'+u.replace(/^\/+/,'');
+  return u.replace(/([?&](?:w|width)=)\d+/i,'$1512').replace(/([?&]q(?:uality)?=)\d+/i,'$1100');
+}
+function imgOf(o){var b=imgBest(o);return b?fixImg(b.u):''}
 // Yalnizca olumlu kanitla Emote/Badge sayilir (tip alani, ad veya gorsel yolu). Digerleri (oyun ici item) gizlenir.
+// Gorsel yoksa/yuklenemezse: tipine uygun duzgun varsayilan simge (harf degil)
+var DEF_IMG={};
+function defImg(t){
+  if(DEF_IMG[t])return DEF_IMG[t];
+  var g=t==='badge'
+    ?'<path d="M32 6l20 7v16c0 14-9 24-20 29C21 53 12 43 12 29V13z" fill="#1c3a2a" stroke="#53e39a" stroke-width="3" stroke-linejoin="round"/><path d="M32 20l4 8 9 1-6.5 6 1.8 9L32 40l-8.3 4 1.8-9L19 29l9-1z" fill="#53e39a"/>'
+    :'<circle cx="32" cy="32" r="24" fill="#1c3a2a" stroke="#53e39a" stroke-width="3"/><circle cx="24" cy="26" r="3.5" fill="#53e39a"/><circle cx="40" cy="26" r="3.5" fill="#53e39a"/><path d="M21 38c3 7 19 7 22 0" fill="none" stroke="#53e39a" stroke-width="3.5" stroke-linecap="round"/>';
+  return DEF_IMG[t]='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+g+'</svg>');
+}
 function rType(rw){
   var f=[rw.type,rw.reward_type,rw.kind,rw.item_type,rw.sub_type,typeof rw.category==='string'?rw.category:''].filter(function(x){return typeof x==='string'}).join(' ').toLowerCase();
   if(/badge|rozet/.test(f))return 'badge';
@@ -391,7 +426,7 @@ function addReward(m,rw,c){
   var r=m.rmap[key]||(nk&&m.nmap[nk]);
   if(!r){r={name:nm||String(key),img:'',pct:null,type:''};m.rewards.push(r)}
   m.rmap[key]=r;if(nk)m.nmap[nk]=r;
-  if(!r.img)r.img=imgOf(rw);
+  var ib=imgBest(rw);if(ib&&(!r.imgSc||ib.sc>r.imgSc)){r.img=fixImg(ib.u);r.imgSc=ib.sc;r.imgAlt=/^(https?:)?\/\//.test(ib.u)?'':'https://files.kick.com/'+ib.u.replace(/^\/+/,'')}
   if(!r.type)r.type=rType(rw);
   var p=pickPct(rw);
   if(p){r.pct=Math.max(0,Math.min(100,p.pct));if(p.req){r.cur=p.cur;r.req=p.req}}
@@ -472,11 +507,11 @@ function campCard(m,full){
   t.appendChild(r2);top.appendChild(t);c.appendChild(top);
   m.rewards.forEach(function(r){
     var w=el('div','rw'),th=el('div','th'),lab=r.type==='badge'?'Badge':'Emote';
-    if(r.img){
-      var im=el('img');im.alt='';im.referrerPolicy='no-referrer';im.src=r.img;
-      im.onerror=function(){im.remove();th.textContent=lab.charAt(0)};
-      th.appendChild(im);
-    }else th.textContent=lab.charAt(0);
+    var im=el('img');im.alt=r.name;im.decoding='async';im.referrerPolicy='no-referrer';
+    var def=defImg(r.type),tries=0;
+    im.onerror=function(){if(tries++===0&&r.imgAlt&&im.src!==r.imgAlt){im.src=r.imgAlt}else{im.onerror=null;im.src=def}};
+    im.src=r.img||def;
+    th.appendChild(im);
     var bd=el('div','bd'),r1=el('div','r1'),nm=el('span','',r.name+' ');
     nm.appendChild(el('small','tg',lab));
     r1.appendChild(nm);
