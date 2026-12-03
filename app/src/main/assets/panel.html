@@ -5,6 +5,7 @@
 <style>
 :root{color-scheme:dark;--bg:#101713;--panel:#19231d;--muted:#a9b8ae;--green:#53e39a;--line:#2b3a30;--warn:#f0c36a;--bad:#ff8a8a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+button,label,a,input,select,summary{touch-action:manipulation}
 body{margin:0;background:var(--bg);color:#f3f7f4;font:16px system-ui,sans-serif}
 main{max-width:480px;margin:auto;padding:14px 14px 96px}
 [hidden]{display:none!important}
@@ -195,12 +196,16 @@ function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cl
 // ---------- sesler (WebAudio, dosya yok; kisa ve dusuk seviye) ----------
 var snd={on:App.getPref('sound','1')==='1',ctx:null,last:0,
   seq:{tap:[[880,.035]],tab:[[520,.04],[700,.04]],ok:[[660,.06],[880,.09]],note:[[740,.07],[988,.07],[1175,.1]]},
+  // Ses, dokunmanin gorsel tepkisini geciktirmesin: ilk boyamadan sonra (setTimeout) calinir; baglam bosta olusturulur.
+  init:function(){if(snd.ctx)return;try{var C=window.AudioContext||window.webkitAudioContext;if(C)snd.ctx=new C()}catch(e){}},
   play:function(n){
     if(!snd.on||document.hidden)return;
+    setTimeout(function(){snd.go(n)},30);
+  },
+  go:function(n){
     var now=Date.now();if(now-snd.last<40)return;snd.last=now;
     try{
-      var C=window.AudioContext||window.webkitAudioContext;if(!C)return;
-      var c=snd.ctx||(snd.ctx=new C());if(c.state==='suspended')c.resume();
+      var c=snd.ctx;if(!c)return;if(c.state==='suspended')c.resume();
       var t=c.currentTime;
       snd.seq[n].forEach(function(p){
         var o=c.createOscillator(),g=c.createGain();
@@ -210,6 +215,8 @@ var snd={on:App.getPref('sound','1')==='1',ctx:null,last:0,
       });
     }catch(e){}
   }};
+setTimeout(snd.init,1500);
+document.addEventListener('pointerdown',function(){if(snd.on&&snd.ctx&&snd.ctx.state==='suspended')snd.ctx.resume()},{capture:true,passive:true});
 document.addEventListener('click',function(e){
   var b=e.target&&e.target.closest&&e.target.closest('button,label.sw');
   if(!b||b.disabled||/^n-/.test(b.id||''))return;

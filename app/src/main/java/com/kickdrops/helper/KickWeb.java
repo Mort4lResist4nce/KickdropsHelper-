@@ -109,7 +109,12 @@ public final class KickWeb {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 try {
-                    if (!State.running || !"GET".equals(r.getMethod())) return null;
+                    if (!State.running) return null;
+                    if (blockedHost(r.getUrl().getHost())) {
+                        return new WebResourceResponse("text/plain", "utf-8", 204, "No Content", null,
+                                new java.io.ByteArrayInputStream(new byte[0]));
+                    }
+                    if (!"GET".equals(r.getMethod())) return null;
                     String path = r.getUrl().getPath();
                     if (path == null || !path.endsWith(".m3u8")) return null;
                     String key = r.getUrl().getHost() + path;
@@ -151,6 +156,15 @@ public final class KickWeb {
             }
         });
         return w;
+    }
+
+    /** Izleme sirasinda gereksiz analitik/reklam/cerez-onay betikleri yuklenmez (CPU/pil). Kick'in kendi alanlari etkilenmez. */
+    private static boolean blockedHost(String h) {
+        if (h == null) return false;
+        h = h.toLowerCase();
+        return h.endsWith("googletagmanager.com") || h.endsWith("google-analytics.com") || h.endsWith("doubleclick.net")
+                || h.endsWith("cookielaw.org") || h.endsWith("onetrust.com") || h.endsWith("facebook.net")
+                || h.endsWith("hotjar.com") || h.endsWith("clarity.ms");
     }
 
     private final java.util.Set<String> mediaKeys = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
@@ -271,6 +285,7 @@ public final class KickWeb {
     }
 
     void load(String url) {
+        web.getSettings().setBlockNetworkImage(false);
         web.loadUrl(url);
     }
 
@@ -278,6 +293,8 @@ public final class KickWeb {
         streamUrl = "https://kick.com/" + slug;
         web.onResume();
         web.resumeTimers();
+        // Izleme sirasinda resim yuklenmez: ortak WebView sureci ve pil/veri yuku azalir (panel de akici kalir).
+        web.getSettings().setBlockNetworkImage(true);
         web.loadUrl(streamUrl);
     }
 
@@ -287,6 +304,7 @@ public final class KickWeb {
 
     void stopPlayback() {
         streamUrl = "";
+        web.getSettings().setBlockNetworkImage(false);
         web.loadUrl("about:blank");
     }
 
@@ -313,19 +331,28 @@ public final class KickWeb {
         }
     }
 
+    private volatile boolean cookieOk;
+    private volatile long cookieAt;
+
+    /** Panel her 1,5 sn sorar; CookieManager cagrisi pahali oldugundan 5 sn onbellege alinir. */
     boolean hasSessionCookie() {
+        long now = System.currentTimeMillis();
+        if (now - cookieAt < 5000L) return cookieOk;
         try {
             String ck = CookieManager.getInstance().getCookie("https://kick.com");
-            return ck != null && ck.contains("session_token");
+            cookieOk = ck != null && ck.contains("session_token");
         } catch (Exception e) {
-            return false;
+            cookieOk = false;
         }
+        cookieAt = now;
+        return cookieOk;
     }
 
     void logout() {
         CookieManager cm = CookieManager.getInstance();
         cm.removeAllCookies(null);
         cm.flush();
+        cookieAt = 0;
         Store.setPref(ctx, "acct", "");
     }
 

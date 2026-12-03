@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.3
+# Kick Drops Yardımcısı (Android) v3.4
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -85,3 +85,7 @@ Kısa, düşük seviyeli sesler (tıklama, sekme geçişi, işlem tamamlama, yay
 ## Kalite (v3.3)
 
 Farm çalışırken her oynatıcı oturumunda (her yayın/yeniden yükleme) Kick'in ana HLS listesi indirilip yalnızca **en düşük çözünürlüklü** seçenek bırakılır (160p, yoksa en düşük). Kick'in menüsüne tıklamaya bağlı değildir. Menü yöntemi yedek olarak kalır. Seçilen kalite Farm ekranındaki çözünürlük satırında görünür. `WatchService` bekçi adımı artık beklenmeyen bir hatada uygulamayı çökertmez; hata günlüğe yazılıp bekçi sürer.
+
+## Akıcılık (v3.4)
+
+Dokunma gecikmesine karşı: ses artık dokunmanın görsel tepkisinden sonra çalınır (ses bağlamı boştayken oluşturulur); butonlara `touch-action: manipulation`; oturum denetimi (çerez) 5 sn önbelleğe alınır. Kick sayfası panelle aynı WebView sürecini paylaştığından, Farm sırasında Kick sayfasında resimler, analitik/çerez-onay betikleri ve CSS animasyonları kapatılır (yalnızca izleme sırasında; giriş/gezinme etkilenmez).

@@ -3,6 +3,15 @@
   window.__kdh = true;
   var pageStart = Date.now();
 
+  // Farm sirasinda animasyon/gecisler kapali: ortak WebView surecinde bosa CPU harcanmasin.
+  try {
+    if (window.__kdhNet === false) {
+      var sty = document.createElement('style');
+      sty.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}';
+      (document.head || document.documentElement).appendChild(sty);
+    }
+  } catch (e) {}
+
   // Sayfa/betik hatalari uygulama hata gunlugune yazilsin.
   try {
     window.addEventListener('error', function (e) { try { KickBridge.log('JS ' + (e.message || '') + ' @' + String(e.filename || '').slice(-40) + ':' + (e.lineno || 0)); } catch (x) {} });
