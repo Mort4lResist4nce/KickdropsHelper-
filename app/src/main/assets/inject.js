@@ -192,7 +192,8 @@
     try { KickBridge.report(JSON.stringify(r)); } catch (e) {}
     clickStart();
     // Oturum boyunca koru: secilemediyse ya da Kick otomatige dondurduyse (yukseklik hedefin ustunde) tekrar uygula.
-    if (v && !qBusy && qTries < 40 && now - pageStart > 8000 && now - qLast > 15000 &&
+    // Kalite Java tarafinda (ana liste) zorlandiysa menu tiklamalarina gerek yok.
+    if (v && !window.__kdhForced && !qBusy && qTries < 40 && now - pageStart > 8000 && now - qLast > 15000 &&
         (!qDone || (qTarget && v.videoHeight > qTarget + 10))) lowQuality();
   }
   setInterval(tick, 5000);

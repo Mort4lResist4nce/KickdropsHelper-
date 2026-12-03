@@ -14,6 +14,8 @@ final class State {
     static volatile boolean offline;
     static volatile String channel = "";
     static volatile String quality = "";
+    /** Ana oynatma listesinden zorlanan en dusuk kalite (orn. "160p"); bos = zorlanmadi. */
+    static volatile String forcedQ = "";
     static volatile String msg = "Hazır";
     /** Son zamanlarda cevrimdisi bulunan yayinlar (JSON dizisi). */
     static volatile String offlineList = "[]";
@@ -34,6 +36,7 @@ final class State {
         offline = false;
         channel = "";
         quality = "";
+        forcedQ = "";
         msg = "Başlatılıyor…";
         offlineList = "[]";
         idx = 0;
@@ -80,7 +83,7 @@ final class State {
             o.put("t", t);
             o.put("w", w);
             o.put("h", h);
-            o.put("quality", quality);
+            o.put("quality", quality.isEmpty() ? forcedQ : quality);
             o.put("msg", msg);
             o.put("offlineList", new JSONArray(offlineList));
             o.put("startedAt", startedAt);

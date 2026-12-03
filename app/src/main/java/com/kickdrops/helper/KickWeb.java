@@ -12,6 +12,7 @@ import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -106,6 +107,20 @@ public final class KickWeb {
             }
 
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                try {
+                    if (!State.running || !"GET".equals(r.getMethod())) return null;
+                    String path = r.getUrl().getPath();
+                    if (path == null || !path.endsWith(".m3u8")) return null;
+                    String key = r.getUrl().getHost() + path;
+                    if (mediaKeys.contains(key)) return null; // medya listesi: WebView dogrudan yuklesin
+                    return lowestVariant(r, key);
+                } catch (Throwable t) {
+                    return null;
+                }
+            }
+
+            @Override
             public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
                 if (r.isForMainFrame()) ErrLog.w(ctx, "PAGE", r.getUrl().getHost() + " " + e.getErrorCode() + " " + e.getDescription());
             }
@@ -119,7 +134,7 @@ public final class KickWeb {
             public void onPageFinished(WebView v, String url) {
                 host = hostOf(url);
                 if (isKick(host)) {
-                    v.evaluateJavascript("window.__kdhNet=" + !State.running + ";" + inject, null);
+                    v.evaluateJavascript("window.__kdhNet=" + !State.running + ";window.__kdhForced=" + (State.running && !State.forcedQ.isEmpty()) + ";" + inject, null);
                     if (pendingJs != null) {
                         final String js = pendingJs;
                         pendingJs = null;
@@ -136,6 +151,59 @@ public final class KickWeb {
             }
         });
         return w;
+    }
+
+    private final java.util.Set<String> mediaKeys = java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
+    /**
+     * Ana HLS listesini (master playlist) indirir ve yalnizca en dusuk cozunurluklu secenegi birakir:
+     * her oturumda 160p (yoksa en dusuk) kalite, Kick arayuzune/menusune bagli olmadan.
+     * Herhangi bir sorunda null doner; WebView istegi normal yukler.
+     */
+    private WebResourceResponse lowestVariant(WebResourceRequest r, String key) throws Exception {
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(r.getUrl().toString()).openConnection();
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(8000);
+        java.util.Map<String, String> rh = r.getRequestHeaders();
+        String origin = "*";
+        if (rh != null) {
+            for (java.util.Map.Entry<String, String> e : rh.entrySet()) {
+                String k = e.getKey();
+                if ("Accept-Encoding".equalsIgnoreCase(k)) continue;
+                if ("Origin".equalsIgnoreCase(k)) origin = e.getValue();
+                c.setRequestProperty(k, e.getValue());
+            }
+        }
+        if (c.getResponseCode() != 200) {
+            c.disconnect();
+            return null;
+        }
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        try (InputStream in = c.getInputStream()) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0 && bo.size() < 1048576) bo.write(buf, 0, n);
+        } finally {
+            c.disconnect();
+        }
+        String body = bo.toString("UTF-8");
+        Object[] res = Hls.lowest(body);
+        byte[] out;
+        if (res == null) {
+            if (mediaKeys.size() > 60) mediaKeys.clear();
+            mediaKeys.add(key);
+            out = body.getBytes("UTF-8");
+        } else {
+            out = ((String) res[0]).getBytes("UTF-8");
+            int h = (Integer) res[1];
+            State.forcedQ = h > 0 ? h + "p" : "";
+        }
+        java.util.Map<String, String> hd = new java.util.HashMap<>();
+        hd.put("Access-Control-Allow-Origin", origin);
+        hd.put("Access-Control-Allow-Credentials", "true");
+        hd.put("Cache-Control", "no-cache");
+        return new WebResourceResponse("application/vnd.apple.mpegurl", "utf-8", 200, "OK", hd,
+                new java.io.ByteArrayInputStream(out));
     }
 
     private void logDropsErrors(String json) {

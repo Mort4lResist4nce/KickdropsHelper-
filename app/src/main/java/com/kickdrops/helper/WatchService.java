@@ -144,6 +144,16 @@ public class WatchService extends Service {
         @Override
         public void run() {
             if (!watching) return;
+            try {
+                step();
+            } catch (Throwable t) {
+                // Beklenmeyen hata uygulamayi cokertmesin; kaydet ve bekciyi surdur.
+                ErrLog.e(WatchService.this, "TICK", t);
+                if (watching) h.postDelayed(this, TICK_MS);
+            }
+        }
+
+        private void step() {
             long now = System.currentTimeMillis();
             KickWeb kw = KickWeb.get(WatchService.this);
             kw.web.resumeTimers();
