@@ -162,6 +162,18 @@ nav button b{display:block;font-size:20px;line-height:1.2}nav button.on{color:va
     <pre id="net">—</pre>
   </div>
 
+  <div class="card">
+    <h2>Hata günlüğü</h2>
+    <p class="note" style="margin-top:6px">Çökme, oynatıcı ve ağ hataları otomatik kaydedilir (en fazla ~200 KB). Sorun olursa <b>İndirilenlere kaydet</b> ya da <b>Kopyala</b> ile Claude'a gönder.</p>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="secondary small" style="flex:1" onclick="readLog()">Yenile</button>
+      <button class="secondary small" style="flex:1" onclick="App.copy(App.getLog())">Kopyala</button>
+      <button class="secondary small" style="flex:1" onclick="App.exportLog()">İndirilenlere kaydet</button>
+      <button class="danger small" style="flex:1" onclick="App.clearLog();readLog()">Temizle</button>
+    </div>
+    <pre id="elog">—</pre>
+  </div>
+
   <p class="note" style="text-align:center">Resmi Kick uygulaması değildir. Sahte izleme olayı veya ödül isteği üretmez; yalnızca yayını gerçekten oynatır.</p>
 </section>
 
@@ -211,7 +223,7 @@ function show(t){
   try{localStorage.setItem('tab',t)}catch(e){}
   window.scrollTo(0,0);
   if(t==='drops'||t==='farm'){var at=App.getDropsAt();if(!at||Date.now()-at>120000)refreshDrops();else readDrops(true)}
-  if(t==='set'){readNet();refreshSetup()}
+  if(t==='set'){readNet();readLog();refreshSetup()}
 }
 
 // ---------- farm ----------
@@ -282,14 +294,29 @@ function renderList(){
 
 // ---------- drops ----------
 function num(v){return typeof v==='number'&&isFinite(v)}
-// Yalnizca Kick'in verdigi dakika/saniye alanlarindan kalan sure (tahmin yok)
-function pickMin(o){
-  var c=[o.watched_minutes,o.minutes_watched,o.current_minutes,o.progress_minutes].filter(num)[0];
-  var q=[o.required_minutes,o.minutes_required].filter(num)[0];
-  if(num(c)&&num(q))return {cur:c,req:q};
-  var cs=[o.watched_seconds,o.seconds_watched,o.current_seconds,o.progress_seconds].filter(num)[0];
-  var qs=[o.required_seconds,o.seconds_required].filter(num)[0];
-  if(num(cs)&&num(qs))return {cur:cs/60,req:qs/60};
+// Kalan sure: yalnizca Kick'in verdigi gereksinim + ilerleme alanlarindan. Bilinmiyorsa null (tahmin yok).
+// {left: dakika, assumed: birim "units" olup dakika varsayildi}
+var TPAIRS=[ // [su ana kadar, gereken, dakikaya carpan]
+  ['watched_minutes','required_minutes',1],['minutes_watched','minutes_required',1],['current_minutes','required_minutes',1],['progress_minutes','required_minutes',1],
+  ['watched_seconds','required_seconds',1/60],['seconds_watched','seconds_required',1/60],['current_seconds','required_seconds',1/60],['progress_seconds','required_seconds',1/60],
+  ['watched_hours','required_hours',60],['current_hours','required_hours',60]];
+var UPAIRS=[['progress_units','required_units'],['current_units','required_units'],['watched_units','required_units'],['units_watched','required_units'],['progress_units','total_units'],['current_units','total_units']];
+var REQONLY=[['required_minutes',1],['minutes_required',1],['required_seconds',1/60],['seconds_required',1/60],['required_hours',60]];
+var REQU=['required_units','total_units','required_progress'];
+function pickTime(rw,c,pct){
+  function g(k){if(num(rw[k]))return rw[k];if(c&&num(c[k]))return c[k];return undefined}
+  var i,a,b,hint=String((rw.unit||rw.unit_type||rw.units_type||(c&&(c.unit||c.unit_type||c.units_type))||'')).toLowerCase();
+  var uf=/sec|saniye/.test(hint)?1/60:/hour|saat/.test(hint)?60:1,uknown=/min|dak|sec|saniye|hour|saat/.test(hint);
+  for(i=0;i<TPAIRS.length;i++){a=g(TPAIRS[i][0]);b=g(TPAIRS[i][1]);if(a!==undefined&&b!==undefined&&b>0)return {left:Math.max(0,(b-a)*TPAIRS[i][2])}}
+  for(i=0;i<UPAIRS.length;i++){a=g(UPAIRS[i][0]);b=g(UPAIRS[i][1]);if(a!==undefined&&b!==undefined&&b>0)return {left:Math.max(0,(b-a)*uf),assumed:!(uknown||(pct!==null&&pct!==undefined&&Math.abs(a/b*100-pct)<3))}}
+  if(pct===null||pct===undefined)return null;
+  for(i=0;i<REQONLY.length;i++){b=g(REQONLY[i][0]);if(b!==undefined&&b>0)return {left:b*REQONLY[i][1]*(1-pct/100)}}
+  for(i=0;i<REQU.length;i++){
+    b=g(REQU[i]);if(b===undefined||b<=0)continue;
+    var cur=g('progress_units')!==undefined?g('progress_units'):g('current_units')!==undefined?g('current_units'):g('watched_units');
+    var ok=uknown||(cur!==undefined&&Math.abs(cur/b*100-pct)<3);   // kampanya ilerlemesi orana uyuyorsa birim dogrulanmis sayilir
+    return {left:b*uf*(1-pct/100),assumed:!ok};
+  }
   return null;
 }
 function fmtLeft(min){
@@ -350,7 +377,7 @@ function rType(rw){
   if(/emote/.test(all))return 'emote';
   return '';
 }
-function addReward(m,rw){
+function addReward(m,rw,c){
   if(!rw||typeof rw!=='object')return;
   var nm=rw.name||rw.title,key=rw.id||nm;if(!key)return;
   var nk=nm?String(nm).toLowerCase():'';
@@ -359,11 +386,11 @@ function addReward(m,rw){
   m.rmap[key]=r;if(nk)m.nmap[nk]=r;
   if(!r.img)r.img=imgOf(rw);
   if(!r.type)r.type=rType(rw);
-  var mm=pickMin(rw);if(mm){r.leftMin=Math.max(0,mm.req-mm.cur)}
   var p=pickPct(rw);
   if(p){r.pct=Math.max(0,Math.min(100,p.pct));if(p.req){r.cur=p.cur;r.req=p.req}}
   else if(rw.claimed===true||rw.is_claimed===true)r.pct=100;
-  if(r.pct!==null&&r.pct>=99.95)r.leftMin=0;
+  // iki uc noktadan gelen alanlar birlestirilir (sira fark etmez)
+  r.cx=r.cx||{};Object.keys(rw).forEach(function(k){var v=rw[k];if(typeof v==='number'||typeof v==='string')r.cx[k]=v});
 }
 function build(d){
   var map={},nameMap={},order=[],errs=[];
@@ -382,12 +409,19 @@ function build(d){
       if(c.organization&&typeof c.organization==='object')m.org=c.organization;
       if(c.ends_at)m.ends=c.ends_at;if(c.starts_at)m.starts=c.starts_at;if(c.status)m.status=String(c.status);
       if(tag==='progress')m.prog=true;
-      (c.rewards||[]).forEach(function(rw){addReward(m,rw)});
+      m.cx=m.cx||{};Object.keys(c).forEach(function(k){var v=c[k];if(typeof v==='number'||typeof v==='string')m.cx[k]=v});
+      (c.rewards||[]).forEach(function(rw){addReward(m,rw,c)});
       (Array.isArray(c.channels)?c.channels:[]).forEach(function(x){var s=slugOf(x);if(s&&m.channels.indexOf(s)<0)m.channels.push(s)});
     });
   });
   var vis=[],hid=[],hiddenCamps=0;
   order.forEach(function(m){
+    // kalan sure: tum uc noktalar birlestikten sonra hesaplanir
+    m.rewards.forEach(function(r){
+      var tt=pickTime(r.cx||{},m.cx||{},r.pct);
+      if(tt){r.leftMin=tt.left;r.assumed=!!tt.assumed}
+      if(r.pct!==null&&r.pct>=99.95)r.leftMin=0;
+    });
     m.all=m.rewards;m.rewards=m.all.filter(function(r){return r.type});
     m.all.forEach(function(r){if(!r.type)hid.push(m.name+' → '+r.name)});
     if(m.rewards.length)vis.push(m);else hiddenCamps++;
@@ -443,7 +477,7 @@ function campCard(m,full){
     bd.appendChild(r1);
     if(r.pct!==null){var bar=el('div','bar'),i=el('i');i.style.width=r.pct+'%';bar.appendChild(i);bd.appendChild(bar)}
     if(r.pct!==null){
-      var lt=el('div','muted',r.pct>=99.95?'Kalan süre: Tamamlandı':(r.leftMin!==undefined?'Kalan süre: '+fmtLeft(r.leftMin):'Kalan süre: Kick bildirmiyor'));
+      var lt=el('div','muted',r.pct>=99.95?'Kalan süre: Tamamlandı':(r.leftMin!==undefined?'Kalan süre: '+fmtLeft(r.leftMin)+(r.assumed?' (birim dakika varsayıldı)':''):'Kalan süre: Kick bildirmiyor'));
       lt.style.fontSize='12px';bd.appendChild(lt);
     }
     w.appendChild(th);w.appendChild(bd);c.appendChild(w);
@@ -522,7 +556,8 @@ function readDrops(force){
   var tm=new Date(lastData.at).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' · Kick';
   pill($('dat'),tm,'');pill($('fdat'),tm,'');
   var hb=lastB.hidden;
-  $('raw').textContent=(hb.length?('Gizlenen (Emote/Badge olarak tanınmayan) ödüller:\n- '+hb.join('\n- ')+'\n\n'):'')+JSON.stringify((lastData.results||[]).map(function(r){return {url:r.url,status:r.status,body:(r.body||r.error||'').slice(0,3000)}}),null,1);
+  var sm=[];(lastData.results||[]).forEach(function(r){try{var cs=[];findCamps(JSON.parse(r.body),cs);var c0=cs.filter(function(c){return c.rewards&&c.rewards.length})[0];if(c0)sm.push(JSON.stringify(c0.rewards[0]).slice(0,600))}catch(e){}});
+  $('raw').textContent=(sm.length?('Örnek ödül alanları:\n'+sm.join('\n')+'\n\n'):'')+(hb.length?('Gizlenen (Emote/Badge olarak tanınmayan) ödüller:\n- '+hb.join('\n- ')+'\n\n'):'')+JSON.stringify((lastData.results||[]).map(function(r){return {url:r.url,status:r.status,body:(r.body||r.error||'').slice(0,3000)}}),null,1);
   renderDrops();renderFarm();
 }
 
@@ -561,6 +596,12 @@ function renderFinderButtons(){
 }
 
 // ---------- tanilama ----------
+function readLog(){
+  var t='';try{t=App.getLog()||''}catch(e){}
+  var l=t.split('\n');if(l.length>80)l=l.slice(-80);
+  $('elog').textContent=t?l.join('\n'):'Kayıtlı hata yok.';
+}
+window.onerror=function(m,u,l){try{App.jsError(String(m)+' @'+l)}catch(e){}};
 function readNet(){
   var a;try{a=JSON.parse(App.getNetLog())}catch(e){a=[]}
   if(!a.length){$('net').textContent='Henüz kayıt yok.';return}

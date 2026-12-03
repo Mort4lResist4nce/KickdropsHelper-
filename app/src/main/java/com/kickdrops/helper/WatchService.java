@@ -71,6 +71,8 @@ public class WatchService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String a = intent == null ? null : intent.getAction();
+        ErrLog.init(this);
+        if (intent == null) ErrLog.w(this, "WATCH", "servis sistem tarafindan yeniden baslatildi");
         createChannels();
 
         if (ACTION_STOP.equals(a)) {
@@ -164,6 +166,7 @@ public class WatchService extends Service {
                         advance("Oynatıcı kurtarılamadı: " + State.channel, false);
                     } else {
                         State.msg = "Takıldı, yeniden yükleniyor (" + reloads + ")";
+                        ErrLog.w(WatchService.this, "WATCH", "takildi, yeniden yukleme " + reloads + " (" + State.channel + ")");
                         kw.reloadStream();
                     }
                 } else if (State.msg.equals("Oynatıcı ilerliyor")) {
@@ -219,6 +222,7 @@ public class WatchService extends Service {
     }
 
     private void advance(String why, boolean markOffline) {
+        ErrLog.w(this, "WATCH", why);
         if (markOffline && !State.channel.isEmpty()) offlineAt.put(State.channel, System.currentTimeMillis());
         failStreak++;
         if (failStreak >= Math.max(2, chans.length * 2)) {
@@ -246,6 +250,7 @@ public class WatchService extends Service {
     }
 
     private void shutdown(boolean alert, String why) {
+        if (alert) ErrLog.w(this, "WATCH-STOP", why);
         watching = false;
         h.removeCallbacksAndMessages(null);
         cleanup();

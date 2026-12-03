@@ -3,6 +3,12 @@
   window.__kdh = true;
   var pageStart = Date.now();
 
+  // Sayfa/betik hatalari uygulama hata gunlugune yazilsin.
+  try {
+    window.addEventListener('error', function (e) { try { KickBridge.log('JS ' + (e.message || '') + ' @' + String(e.filename || '').slice(-40) + ':' + (e.lineno || 0)); } catch (x) {} });
+    window.addEventListener('unhandledrejection', function (e) { try { KickBridge.log('PROMISE ' + String(e.reason && (e.reason.message || e.reason)).slice(0, 200)); } catch (x) {} });
+  } catch (e) {}
+
   // Sayfa "gizli" sanilip oynatici durdurulmasin (ekran kapali / arka plan).
   try {
     Object.defineProperty(document, 'hidden', { get: function () { return false; }, configurable: true });
@@ -75,9 +81,10 @@
   // basarisiz olabilir; gercek cozunurluk rapor edilir ve tutmazsa tekrar denenir.
   function press(e) {
     try {
+      var o = { bubbles: true, cancelable: true, view: window, button: 0, buttons: 1, pointerType: 'mouse', isPrimary: true };
       ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach(function (t) {
         var C = /^pointer/.test(t) && window.PointerEvent ? PointerEvent : MouseEvent;
-        e.dispatchEvent(new C(t, { bubbles: true, cancelable: true, view: window }));
+        e.dispatchEvent(new C(t, o));
       });
     } catch (x) {}
     e.click();
@@ -85,58 +92,68 @@
   function qdiag(txt) {
     try { KickBridge.netlog(JSON.stringify({ u: 'diag://kalite ' + String(txt).slice(0, 700), s: 0, m: 'Q', b: '', t: Date.now() })); } catch (x) {}
   }
-
-  function findOpts() {
-    return [].slice.call(document.querySelectorAll('[role^=menuitem],[role=option],button,li,div,span')).filter(function (i) {
-      var t = (i.textContent || '').trim();
-      return i.children.length < 3 && t.length < 16 && /^\d{3,4}p/.test(t);
-    });
-  }
-  function leafDump() {
+  function leaves() {
     return [].slice.call(document.querySelectorAll('body *')).filter(function (e) {
       var t = (e.textContent || '').trim();
-      return !e.children.length && t.length > 0 && t.length < 20;
-    }).slice(-30).map(function (e) { return e.textContent.trim(); }).join('|');
+      return !e.children.length && t.length > 0 && t.length < 40;
+    });
   }
+  function txt(e) { return (e.textContent || '').trim(); }
+  function optsOf(list) { return list.filter(function (e) { return /^\d{3,4}p/.test(txt(e)); }); }
   function choose(opts) {
-    opts.sort(function (a, b) { return parseInt(a.textContent, 10) - parseInt(b.textContent, 10); });
-    var pick = opts.filter(function (o) { return /^\s*160p/.test(o.textContent || ''); })[0] || opts[0];
+    opts.sort(function (a, b) { return parseInt(txt(a), 10) - parseInt(txt(b), 10); });
+    var pick = opts.filter(function (o) { return /^160p/.test(txt(o)); })[0] || opts[0];
     press(pick);
-    qTarget = parseInt(pick.textContent, 10) || 0;
-    qDone = (pick.textContent || '').trim().slice(0, 12);
-    if (qTries <= 3) qdiag('secilen ' + qDone + ' secenekler: ' + opts.map(function (o) { return (o.textContent || '').trim().slice(0, 10); }).join('|'));
+    qTarget = parseInt(txt(pick), 10) || 0;
+    qDone = txt(pick).slice(0, 12);
+    if (qTries <= 3) qdiag('secilen ' + qDone + ' secenekler: ' + opts.map(function (o) { return txt(o).slice(0, 10); }).join('|'));
+  }
+  // Kalite dugmesi: once tam "Kalite/Quality" etiketi; sohbet ayarlari asla.
+  function findQualityButton() {
+    var btns = [].slice.call(document.querySelectorAll('button,[role=button]'));
+    function lab(b) { return ((b.getAttribute('aria-label') || '') + ' ' + (b.title || '')).trim(); }
+    var good = btns.filter(function (b) { return !/sohbet|chat/i.test(lab(b)); });
+    var v = document.querySelector('video');
+    var box = v && v.parentElement && v.parentElement.parentElement;
+    function first(re) {
+      var m = good.filter(function (b) { return re.test(lab(b)); });
+      return (box && m.filter(function (b) { return box.contains(b); })[0]) || m[0];
+    }
+    return first(/^\s*(quality|kalite)\s*$/i) || first(/quality|kalite|resolution|çözünürlük/i) || first(/settings|ayar|gear|cog/i);
   }
 
-  // 160p'yi sec; yoksa en dusuk. Menu once dogrudan secenekleri, yoksa "Kalite" satirini arar.
+  // 160p'yi sec; yoksa en dusuk. Dugmeye basinca YENI beliren metinlere bakar (menu nerede olursa olsun).
   function lowQuality() {
     qBusy = true; qTries++; qLast = Date.now();
-    var rel = setTimeout(function () { qBusy = false; }, 4000);
+    var rel = setTimeout(function () { qBusy = false; }, 5000);
     function end() { clearTimeout(rel); qBusy = false; }
     try {
-      var btns = [].slice.call(document.querySelectorAll('button,[role=button]')).filter(function (b) {
-        return /(settings|ayar|quality|kalite|gear|cog)/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.title || '') + ' ' + (b.className && b.className.baseVal === undefined ? b.className : ''));
-      });
-      var v = document.querySelector('video');
-      var box = v && v.parentElement && v.parentElement.parentElement;
-      var s = (box && btns.filter(function (b) { return box.contains(b); })[0]) || btns[0];
-      if (!s) { if (qTries <= 3) qdiag('ayar dugmesi yok'); end(); return; }
+      var s = findQualityButton();
+      if (!s) { if (qTries <= 3) qdiag('kalite dugmesi yok'); end(); return; }
+      var before = leaves();
       press(s);
       setTimeout(function () {
         try {
-          var o = findOpts();
+          var now = leaves();
+          var fresh = now.filter(function (e) { return before.indexOf(e) < 0; });
+          var o = optsOf(fresh);
+          if (!o.length) o = optsOf(now);
           if (o.length) { choose(o); end(); return; }
-          var cand = [].slice.call(document.querySelectorAll('button,[role^=menuitem],li,div,span')).filter(function (i) {
-            var t = (i.textContent || '').trim();
-            return /^(quality|kalite|resolution|çözünürlük|auto|otomatik)/i.test(t) && t.length < 30;
-          });
-          var q = cand.filter(function (i) { return !cand.some(function (x) { return x !== i && i.contains(x); }); })[0];
-          if (!q) { if (qTries <= 3) qdiag('Kalite satiri yok; dugme=' + (s.getAttribute('aria-label') || s.title || '?') + ' metinler: ' + leafDump()); end(); return; }
-          press(q);
+          var row = fresh.filter(function (e) { return /^(quality|kalite|resolution|çözünürlük|auto|otomatik)/i.test(txt(e)); })[0];
+          if (!row) {
+            if (qTries <= 3) qdiag('menude secenek yok; dugme=' + (s.getAttribute('aria-label') || s.title || '?') + ' yeni metinler: ' + fresh.slice(0, 40).map(txt).join('|'));
+            end(); return;
+          }
+          var b2 = leaves();
+          press(row);
           setTimeout(function () {
             try {
-              var o2 = findOpts();
+              var n2 = leaves();
+              var f2 = n2.filter(function (e) { return b2.indexOf(e) < 0; });
+              var o2 = optsOf(f2);
+              if (!o2.length) o2 = optsOf(n2);
               if (o2.length) choose(o2);
-              else if (qTries <= 3) qdiag('secenek yok; metinler: ' + leafDump());
+              else if (qTries <= 3) qdiag('secenek yok; yeni metinler: ' + f2.slice(0, 40).map(txt).join('|'));
             } catch (e) {}
             end();
           }, 700);

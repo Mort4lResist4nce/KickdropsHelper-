@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        ErrLog.init(this);
         kw = KickWeb.get(this);
 
         root = new FrameLayout(this);
@@ -66,6 +67,13 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         panel.addJavascriptInterface(new PanelApi(), "App");
         panel.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                ErrLog.w(MainActivity.this, "RENDER-GONE", "panel crash=" + d.didCrash());
+                runOnUiThread(MainActivity.this::recreate);
+                return true;
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 return true; // panel yalnizca yerel sayfayi gosterir
@@ -324,6 +332,27 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void clearNetLog() {
             kw.clearNetLog();
+        }
+
+        @JavascriptInterface
+        public String getLog() {
+            return ErrLog.read();
+        }
+
+        @JavascriptInterface
+        public void clearLog() {
+            ErrLog.clear();
+        }
+
+        @JavascriptInterface
+        public void jsError(String msg) {
+            ErrLog.w(MainActivity.this, "PANEL-JS", msg);
+        }
+
+        @JavascriptInterface
+        public void exportLog() {
+            final String r = ErrLog.export(MainActivity.this);
+            runOnUiThread(() -> Toast.makeText(MainActivity.this, r, Toast.LENGTH_LONG).show());
         }
 
         @JavascriptInterface

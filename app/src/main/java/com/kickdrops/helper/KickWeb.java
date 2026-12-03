@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -36,7 +37,7 @@ public final class KickWeb {
         return inst;
     }
 
-    final WebView web;
+    volatile WebView web;
     private final Context ctx;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final String inject;
@@ -75,8 +76,13 @@ public final class KickWeb {
         ctx = c;
         inject = readAsset(c, "inject.js");
         scrapeJs = readAsset(c, "scrape.js");
-        web = new AlwaysVisibleWebView(c);
-        WebSettings s = web.getSettings();
+        web = createWeb();
+    }
+
+    @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
+    private WebView createWeb() {
+        final WebView w = new AlwaysVisibleWebView(ctx);
+        WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -86,11 +92,24 @@ public final class KickWeb {
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
-        cm.setAcceptThirdPartyCookies(web, true);
+        cm.setAcceptThirdPartyCookies(w, true);
 
-        web.addJavascriptInterface(new Bridge(), "KickBridge");
-        web.setWebChromeClient(new WebChromeClient());
-        web.setWebViewClient(new WebViewClient() {
+        w.addJavascriptInterface(new Bridge(), "KickBridge");
+        w.setWebChromeClient(new WebChromeClient());
+        w.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                // Oynatici sureci bellek yuzunden olurse uygulama coker; yeni WebView kurup yayina devam et.
+                ErrLog.w(ctx, "RENDER-GONE", "kick web crash=" + d.didCrash() + " (yeni WebView kuruluyor)");
+                if (v == web) main.post(KickWeb.this::recoverWeb);
+                return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
+                if (r.isForMainFrame()) ErrLog.w(ctx, "PAGE", r.getUrl().getHost() + " " + e.getErrorCode() + " " + e.getDescription());
+            }
+
             @Override
             public void onPageStarted(WebView v, String url, Bitmap favicon) {
                 host = hostOf(url);
@@ -116,6 +135,41 @@ public final class KickWeb {
                 return !("https".equals(sch) || "http".equals(sch));
             }
         });
+        return w;
+    }
+
+    private void logDropsErrors(String json) {
+        try {
+            JSONArray rs = new JSONObject(json).optJSONArray("results");
+            if (rs == null) return;
+            for (int i = 0; i < rs.length(); i++) {
+                JSONObject r = rs.getJSONObject(i);
+                int st = r.optInt("status", 0);
+                if (st != 200) {
+                    ErrLog.w(ctx, "DROPS", r.optString("url") + " -> " + (st == 0 ? r.optString("error", "hata") : "HTTP " + st));
+                }
+            }
+        } catch (Exception e) {
+            ErrLog.w(ctx, "DROPS", "yanit okunamadi");
+        }
+    }
+
+    private void recoverWeb() {
+        try {
+            WebView old = web;
+            ViewGroup p = old.getParent() instanceof ViewGroup ? (ViewGroup) old.getParent() : null;
+            ViewGroup.LayoutParams lp = old.getLayoutParams();
+            if (p != null) p.removeView(old);
+            old.destroy();
+            WebView nw = createWeb();
+            web = nw;
+            host = "";
+            if (p != null) p.addView(nw, lp);
+            nw.onResume();
+            nw.resumeTimers();
+            if (State.running && !State.channel.isEmpty()) loadStream(State.channel);
+        } catch (Exception ignored) {
+        }
     }
 
     private static String cleanUa(String ua) {
@@ -221,6 +275,15 @@ public final class KickWeb {
         scraper.addJavascriptInterface(new ScrapeBridge(), "ScrapeBridge");
         scraper.setWebViewClient(new WebViewClient() {
             @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                if (v == scraper) {
+                    scraper = null;
+                    v.destroy();
+                }
+                return true;
+            }
+
+            @Override
             public void onPageStarted(WebView v, String url, Bitmap favicon) {
                 scrapeHost = hostOf(url);
             }
@@ -281,6 +344,21 @@ public final class KickWeb {
             return isKick(host);
         }
 
+        private int jsErrs;
+        private long jsErrWin;
+
+        @JavascriptInterface
+        public void log(String msg) {
+            if (!trusted() || msg == null) return;
+            long now = System.currentTimeMillis();
+            if (now - jsErrWin > 60000L) {
+                jsErrWin = now;
+                jsErrs = 0;
+            }
+            if (++jsErrs > 20) return; // dakikada en fazla 20 satir
+            ErrLog.w(ctx, "KICK-JS", msg.length() > 500 ? msg.substring(0, 500) : msg);
+        }
+
         @JavascriptInterface
         public void report(String json) {
             if (trusted()) State.onReport(json);
@@ -289,6 +367,7 @@ public final class KickWeb {
         @JavascriptInterface
         public void drops(String json) {
             if (!trusted()) return;
+            logDropsErrors(json);
             // Gecici ag hatasi: elde iyi veri varsa onu silme.
             if (json != null && !json.contains("\"status\":200") && !dropsJson.isEmpty()) return;
             dropsJson = json;
