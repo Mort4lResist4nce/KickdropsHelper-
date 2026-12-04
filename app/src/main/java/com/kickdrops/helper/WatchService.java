@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.net.ConnectivityManager;
 import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
@@ -49,6 +50,10 @@ public class WatchService extends Service {
     private int failStreak;
     private final Map<String, Long> offlineAt = new HashMap<>();
     private long badSince;
+    /** Sistemin bildirdigi ag durumu (ekran kapaliyken gecici kesintilerde yanlis 'yayin bitti' kararini onler). */
+    private volatile boolean netUp = true;
+    private volatile long netAt;
+    private int offlineChecks;
     private long lastDrops;
     private String lastNotifText = "";
     private boolean watching;
@@ -158,18 +163,41 @@ public class WatchService extends Service {
             KickWeb kw = KickWeb.get(WatchService.this);
             kw.web.resumeTimers();
             syncChannels();
+            try { // bayrak takili kalirsa duzelt: gercek durumu her turda sistemden oku
+                ConnectivityManager cm0 = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                Network an0 = cm0.getActiveNetwork();
+                NetworkCapabilities nc0 = an0 == null ? null : cm0.getNetworkCapabilities(an0);
+                boolean up0 = nc0 != null && nc0.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+                if (up0 != netUp) {
+                    netUp = up0;
+                    netAt = now;
+                }
+            } catch (Exception ignored) {
+            }
 
             boolean ok = State.progressing && now - State.lastReport < 20000L;
             if (ok) {
                 badSince = 0;
                 reloads = 0;
                 failStreak = 0;
+                offlineChecks = 0;
                 State.msg = "Oynatıcı ilerliyor";
             } else {
                 if (badSince == 0) badSince = now;
+                // Ag yokken ya da yeni geri geldiyse sayaclar islemez: kesinti yayin hatasi sayilmaz.
+                if (!netUp || now - netAt < 30000L) badSince = now;
                 long bad = now - badSince;
                 if (State.offline && bad > 20000L) {
-                    advance("Yayın bitti/çevrimdışı: " + State.channel, true);
+                    if (offlineChecks < 1) {
+                        // Tek bir 'cevrimdisi' sinyaline guvenme: once yeniden yukle, hala ise gec.
+                        offlineChecks++;
+                        badSince = now;
+                        ErrLog.w(WatchService.this, "WATCH", "cevrimdisi sinyali, dogrulama icin yeniden yukleme (" + State.channel + ")");
+                        kw.reloadStream();
+                    } else {
+                        offlineChecks = 0;
+                        advance("Yayın bitti/çevrimdışı: " + State.channel, true);
+                    }
                 } else if (bad > 45000L * (reloads + 1)) {
                     reloads++;
                     if (reloads >= 4) {
@@ -298,9 +326,20 @@ public class WatchService extends Service {
     private void registerNet() {
         try {
             ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            try {
+                Network an = cm.getActiveNetwork();
+                NetworkCapabilities nc = an == null ? null : cm.getNetworkCapabilities(an);
+                netUp = nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            } catch (Exception e) {
+                netUp = true;
+            }
+            netAt = System.currentTimeMillis();
             netCb = new ConnectivityManager.NetworkCallback() {
                 @Override
                 public void onAvailable(Network n) {
+                    netUp = true;
+                    netAt = System.currentTimeMillis();
+                    ErrLog.w(WatchService.this, "NET", "ag geri geldi");
                     h.post(() -> {
                         if (watching && !State.progressing
                                 && System.currentTimeMillis() - State.startedAt > 15000L) {
@@ -313,6 +352,9 @@ public class WatchService extends Service {
 
                 @Override
                 public void onLost(Network n) {
+                    netUp = false;
+                    netAt = System.currentTimeMillis();
+                    ErrLog.w(WatchService.this, "NET", "ag kayboldu");
                     State.msg = "Ağ bağlantısı yok, bekleniyor";
                 }
             };

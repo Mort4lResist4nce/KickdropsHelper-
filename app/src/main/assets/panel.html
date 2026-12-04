@@ -487,8 +487,8 @@ function left(m){
 function allDone(m){return m.rewards.length>0&&m.rewards.every(function(r){return r.pct!==null&&r.pct>=99.95})}
 function started(m){return m.rewards.some(function(r){return r.pct!==null&&r.pct>=1})}
 function inProg(m){return m.rewards.some(function(r){return r.pct!==null&&r.pct>0&&r.pct<99.95})}
-// Her kampanya TAM BIR kategoride: done (bitti/hepsi %100) > soon (baslamadi) > active
-function cls(m){if(state(m)==='ended'||allDone(m))return 'done';return state(m)==='soon'?'soon':'active'}
+// Her kampanya TAM BIR kategoride: done (YALNIZ tum oduller %100) > ended (suresi bitti, %100 degil) > soon > active
+function cls(m){if(allDone(m))return 'done';var s=state(m);if(s==='ended')return 'ended';return s==='soon'?'soon':'active'}
 function endT(m,d){var t=m.ends?Date.parse(m.ends):NaN;return isNaN(t)?d:t}
 var findReq=0,findTimer=null;
 
@@ -501,7 +501,7 @@ function campCard(m,full){
   var sub=[m.cat&&m.cat.name,m.org&&m.org.name].filter(Boolean).join(' · ');
   if(sub)t.appendChild(el('div','muted',sub)).style.fontSize='13px';
   var dn=allDone(m),k=cls(m);
-  var pl=el('span','pill '+(k==='soon'?'warn':(k==='done'&&!dn?'off':'')),dn?'Tamamlandı':(k==='done'?'Bitti':(k==='soon'?'Yakında':'Aktif')));
+  var pl=el('span','pill '+(k==='soon'?'warn':(k==='ended'?'off':'')),dn?'Tamamlandı':(k==='ended'?'Bitti':(k==='soon'?'Yakında':'Aktif')));
   var tl=left(m),r2=el('div','');r2.style.marginTop='6px';r2.appendChild(pl);
   if(tl){var x=el('span','muted',' '+tl);x.style.fontSize='12px';r2.appendChild(x)}
   t.appendChild(r2);top.appendChild(t);c.appendChild(top);
@@ -539,7 +539,7 @@ function campCard(m,full){
   }
   return c;
 }
-var RANK={active:0,soon:1,done:2};
+var RANK={active:0,soon:1,done:2,ended:3};
 function sortCamps(list){
   list.sort(function(a,c){
     var ca=cls(a),cc=cls(c);if(ca!==cc)return RANK[ca]-RANK[cc];

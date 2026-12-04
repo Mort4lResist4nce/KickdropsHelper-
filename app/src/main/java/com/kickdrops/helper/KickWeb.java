@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -84,11 +83,6 @@ public final class KickWeb {
     @SuppressLint({"SetJavaScriptEnabled", "JavascriptInterface"})
     private WebView createWeb() {
         final WebView w = new AlwaysVisibleWebView(ctx);
-        // Arka planda görünür olmasa da renderer'ı uygulamayla aynı öncelikte tut:
-        // uzun süreli ekran kapalı izleme sırasında Android'in WebView sürecini düşürmesini önlemeye yardımcı olur.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, false);
-        }
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);

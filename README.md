@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.5
+# Kick Drops Yardımcısı (Android) v3.6
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -93,3 +93,12 @@ Dokunma gecikmesine karşı: ses artık dokunmanın görsel tepkisinden sonra ç
 ## Ödül görselleri (v3.5)
 
 Her Emote/Badge için görsel, ödülün kendi nesnesinden (iç içe alanlar ve dizi/boyut seçenekleri dahil) en yüksek kaliteli sürüm seçilerek alınır; kategori/oyun görselleri ödüle karıştırılmaz. Küçük boyut parametreleri büyütülür. Görsel yoksa ya da yüklenemezse harf yerine Emote/Badge'e uygun varsayılan simge gösterilir.
+
+## Ekran kapalı / AFK kararlılığı (v3.6)
+
+Ekran kapalıyken kısa ağ kesintisi ya da oynatıcı hatası ("Internet Connection Problem") yayını yanlışlıkla "bitti/çevrimdışı" sayıp durdurabiliyordu. Nedenler ve düzeltmeler:
+- Çevrimdışı tespiti tüm sayfa metninde "offline" arıyordu (kenar çubuğundaki "Offline" etiketleri dahil). Artık yalnızca ana alandaki "… is offline" metni ve `navigator.onLine` doğruyken sayılır.
+- Tek bir çevrimdışı sinyali artık yayını geçmez/durdurmaz: önce yeniden yüklenir, ancak ikinci doğrulamada sıradakine geçilir.
+- Sistem ağın olmadığını bildirirken (veya ağ yeni döndüğünde 30 sn) hata sayaçları işlemez; ağ dönünce yayın otomatik yeniden yüklenir. Ağ durumu her turda sistemden de okunur. Ağ olayları hata günlüğüne yazılır.
+
+**Drops filtresi (v3.6):** "Tamamlanan" yalnızca tüm ödülleri %100 olan kampanyaları gösterir; süresi dolup %100 olmayanlar yalnızca "Hepsi"nde ("Bitti") görünür.

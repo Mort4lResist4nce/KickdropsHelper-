@@ -193,8 +193,16 @@
       r.paused = true;
       r.progressing = false;
       last.t = -1;
-      if (now - pageStart > 25000 && /offline|çevrimdışı|cevrimdisi/i.test((document.body && document.body.innerText) || '')) {
-        r.offline = true;
+      // Yalnizca ana alandaki "... is offline"/"cevrimdisi" metni; kenar cubugundaki "Offline" etiketleri ve internet kesintisi sayilmaz.
+      if (now - pageStart > 25000 && navigator.onLine !== false) {
+        try {
+          var offl = [].slice.call(document.querySelectorAll('main *')).some(function (e) {
+            if (e.children.length || (e.closest && e.closest('aside,nav'))) return false;
+            var tx = e.textContent || '';
+            return tx.length < 120 && /\bis offline\b|çevrimdışı|cevrimdisi/i.test(tx);
+          });
+          if (offl) r.offline = true;
+        } catch (e) {}
       }
     }
     r.quality = qDone;
