@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.6
+# Kick Drops Yardımcısı (Android) v3.7
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -102,3 +102,9 @@ Ekran kapalıyken kısa ağ kesintisi ya da oynatıcı hatası ("Internet Connec
 - Sistem ağın olmadığını bildirirken (veya ağ yeni döndüğünde 30 sn) hata sayaçları işlemez; ağ dönünce yayın otomatik yeniden yüklenir. Ağ durumu her turda sistemden de okunur. Ağ olayları hata günlüğüne yazılır.
 
 **Drops filtresi (v3.6):** "Tamamlanan" yalnızca tüm ödülleri %100 olan kampanyaları gösterir; süresi dolup %100 olmayanlar yalnızca "Hepsi"nde ("Bitti") görünür.
+
+## Dil desteği (v3.7)
+
+Ayarlar → Genel ayarlar → **Dil**: Türkçe, English, Azərbaycanca, Русский, Español, Deutsch, العربية. Seçim anında uygulanır (panel metinleri, durum satırı, kampanya kartları, tarih/saat biçimi; Arapçada sağdan sola), kaydedilir ve uygulama yeniden açılınca korunur. Bildirimler, bildirim kanalı adları, "Durdur" eylemi, tarayıcı çubuğu düğmeleri ve toast mesajları da seçili dilde gösterilir.
+
+Tüm metinler tek kaynaktan gelir: `tools/gen_i18n.py` → `app/src/main/assets/i18n.js` (panel ve Java aynı dosyayı okur). Üretici, her anahtarın 7 dilde dolu ve yer tutucularının (`{0}`…) uyumlu olduğunu doğrular. Yeni metin eklemek için `k(...)` satırı ekleyip `python3 tools/gen_i18n.py app/src/main/assets/i18n.js` çalıştır. Uygulama adı (başlatıcıdaki etiket) çeviri dışıdır.

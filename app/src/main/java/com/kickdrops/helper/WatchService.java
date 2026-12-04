@@ -81,12 +81,12 @@ public class WatchService extends Service {
         createChannels();
 
         if (ACTION_STOP.equals(a)) {
-            shutdown(false, "Durduruldu");
+            shutdown(false, L.r("msg.stopped"));
             return START_NOT_STICKY;
         }
 
         // startForegroundService() sonrasi 5 sn icinde mutlaka cagrilmali.
-        startFg(buildNotif("Başlatılıyor…"));
+        startFg(buildNotif(L.t(this, "msg.starting")));
 
         String[] c = intent == null ? null : intent.getStringArrayExtra("ch");
         boolean resumed = false;
@@ -95,7 +95,7 @@ public class WatchService extends Service {
             resumed = true;
         }
         if (c == null || c.length == 0) {
-            shutdown(false, "Yayın listesi boş");
+            shutdown(false, L.r("why.emptyList"));
             return START_NOT_STICKY;
         }
         begin(c, resumed);
@@ -124,7 +124,7 @@ public class WatchService extends Service {
         State.running = true;
         State.total = c.length;
         State.startedAt = System.currentTimeMillis();
-        State.msg = resumed ? "Servis yeniden başlatıldı" : "Başlatılıyor…";
+        State.setMsg(L.r(resumed ? "msg.resumed" : "msg.starting"));
 
         acquireLocks();
         registerNet();
@@ -181,7 +181,7 @@ public class WatchService extends Service {
                 reloads = 0;
                 failStreak = 0;
                 offlineChecks = 0;
-                State.msg = "Oynatıcı ilerliyor";
+                State.setMsg(L.r("msg.playing"));
             } else {
                 if (badSince == 0) badSince = now;
                 // Ag yokken ya da yeni geri geldiyse sayaclar islemez: kesinti yayin hatasi sayilmaz.
@@ -196,19 +196,19 @@ public class WatchService extends Service {
                         kw.reloadStream();
                     } else {
                         offlineChecks = 0;
-                        advance("Yayın bitti/çevrimdışı: " + State.channel, true);
+                        advance(L.r("why.offline", State.channel), true);
                     }
                 } else if (bad > 45000L * (reloads + 1)) {
                     reloads++;
                     if (reloads >= 4) {
-                        advance("Oynatıcı kurtarılamadı: " + State.channel, false);
+                        advance(L.r("why.unrecoverable", State.channel), false);
                     } else {
-                        State.msg = "Takıldı, yeniden yükleniyor (" + reloads + ")";
+                        State.setMsg(L.r("msg.stuck", reloads));
                         ErrLog.w(WatchService.this, "WATCH", "takildi, yeniden yukleme " + reloads + " (" + State.channel + ")");
                         kw.reloadStream();
                     }
-                } else if (State.msg.equals("Oynatıcı ilerliyor")) {
-                    State.msg = "Oynatıcı bekleniyor…";
+                } else if ("msg.playing".equals(State.msgKey)) {
+                    State.setMsg(L.r("msg.waiting"));
                 }
             }
 
@@ -259,12 +259,12 @@ public class WatchService extends Service {
         publishOffline();
     }
 
-    private void advance(String why, boolean markOffline) {
-        ErrLog.w(this, "WATCH", why);
+    private void advance(org.json.JSONArray why, boolean markOffline) {
+        ErrLog.w(this, "WATCH", L.tl(this, "en", why));
         if (markOffline && !State.channel.isEmpty()) offlineAt.put(State.channel, System.currentTimeMillis());
         failStreak++;
         if (failStreak >= Math.max(2, chans.length * 2)) {
-            shutdown(true, why + " — tüm yayınlar denendi");
+            shutdown(true, L.r("why.allTried", why));
             return;
         }
         int n = chans.length;
@@ -282,13 +282,13 @@ public class WatchService extends Service {
         badSince = 0;
         reloads = 0;
         publishOffline();
-        State.msg = same ? why + " → yeniden deneniyor" : why + " → sıradaki yayına geçildi";
-        if (!same && Store.flag(this, "notifySwitch", true)) notifyAlert("Yayın değişti", why + ". Şimdi: " + chans[idx]);
+        State.setMsg(L.r(same ? "msg.retry" : "msg.next", why));
+        if (!same && Store.flag(this, "notifySwitch", true)) notifyAlert(L.t(this, "alert.switchTitle"), L.t(this, "alert.switchBody", why, chans[idx]));
         loadCurrent();
     }
 
-    private void shutdown(boolean alert, String why) {
-        if (alert) ErrLog.w(this, "WATCH-STOP", why);
+    private void shutdown(boolean alert, org.json.JSONArray why) {
+        if (alert) ErrLog.w(this, "WATCH-STOP", L.tl(this, "en", why));
         watching = false;
         h.removeCallbacksAndMessages(null);
         cleanup();
@@ -296,12 +296,12 @@ public class WatchService extends Service {
         Store.clearActive(this);
         State.running = false;
         State.progressing = false;
-        State.msg = why == null ? "Durduruldu" : why;
+        State.setMsg(why == null ? L.r("msg.stopped") : why);
         try {
             KickWeb.get(this).stopPlayback();
         } catch (Exception ignored) {
         }
-        if (alert) notifyAlert("Kick Drops durdu", why);
+        if (alert) notifyAlert(L.t(this, "alert.stopTitle"), L.t(this, why));
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
     }
@@ -344,7 +344,7 @@ public class WatchService extends Service {
                         if (watching && !State.progressing
                                 && System.currentTimeMillis() - State.startedAt > 15000L) {
                             badSince = 0;
-                            State.msg = "Ağ geri geldi, yeniden yükleniyor";
+                            State.setMsg(L.r("msg.netBack"));
                             KickWeb.get(WatchService.this).reloadStream();
                         }
                     });
@@ -355,7 +355,7 @@ public class WatchService extends Service {
                     netUp = false;
                     netAt = System.currentTimeMillis();
                     ErrLog.w(WatchService.this, "NET", "ag kayboldu");
-                    State.msg = "Ağ bağlantısı yok, bekleniyor";
+                    State.setMsg(L.r("msg.netLost"));
                 }
             };
             cm.registerDefaultNetworkCallback(netCb);
@@ -400,10 +400,10 @@ public class WatchService extends Service {
         if (channelsMade) return;
         channelsMade = true;
         NotificationManager nm = getSystemService(NotificationManager.class);
-        NotificationChannel w = new NotificationChannel(CH_WATCH, "Arka plan izleme", NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel w = new NotificationChannel(CH_WATCH, L.t(this, "notif.chWatch"), NotificationManager.IMPORTANCE_LOW);
         w.setShowBadge(false);
         nm.createNotificationChannel(w);
-        NotificationChannel a = new NotificationChannel(CH_ALERT, "Uyarılar", NotificationManager.IMPORTANCE_DEFAULT);
+        NotificationChannel a = new NotificationChannel(CH_ALERT, L.t(this, "notif.chAlert"), NotificationManager.IMPORTANCE_DEFAULT);
         nm.createNotificationChannel(a);
     }
 
@@ -415,7 +415,7 @@ public class WatchService extends Service {
     private Notification buildNotif(String text) {
         Intent stop = new Intent(this, WatchService.class).setAction(ACTION_STOP);
         PendingIntent sp = PendingIntent.getService(this, 1, stop, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        String title = State.channel.isEmpty() ? "Kick Drops Yardımcısı" : "Kick · " + State.channel;
+        String title = State.channel.isEmpty() ? L.t(this, "app.title") : "Kick · " + State.channel;
         return new Notification.Builder(this, CH_WATCH)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title)
@@ -424,14 +424,14 @@ public class WatchService extends Service {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(openIntent())
-                .addAction(new Notification.Action.Builder(0, "Durdur", sp).build())
+                .addAction(new Notification.Action.Builder(0, L.t(this, "btn.stop"), sp).build())
                 .build();
     }
 
     private void updateNotif() {
-        String text = (State.progressing ? "Oynatıcı ilerliyor" : State.msg)
-                + " · oynatıcı doğrulamalı süre " + fmt(State.verifiedMs)
-                + (State.h > 0 ? " · " + State.h + "p" : "");
+        String text = L.t(this, "notif.text",
+                State.progressing ? L.t(this, "msg.playing") : L.fromJson(this, State.msg),
+                fmt(State.verifiedMs), State.h > 0 ? " · " + State.h + "p" : "");
         if (text.equals(lastNotifText)) return;
         lastNotifText = text;
         getSystemService(NotificationManager.class).notify(ID_WATCH, buildNotif(text));

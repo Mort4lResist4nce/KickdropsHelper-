@@ -105,17 +105,28 @@ public class MainActivity extends Activity {
         }
     }
 
+    private Button btnPanel;
+    private Button btnAdd;
+
+    private void applyBarLang() {
+        if (btnPanel != null) btnPanel.setText(L.t(this, "bar.panel"));
+        if (btnAdd != null) btnAdd.setText(L.t(this, "bar.add"));
+    }
+
     private LinearLayout buildBar() {
         LinearLayout b = new LinearLayout(this);
         b.setOrientation(LinearLayout.HORIZONTAL);
         b.setBackgroundColor(0xFF19231D);
         b.setPadding(8, 8, 8, 8);
-        b.addView(barBtn("◀ Panel", v -> hideBrowse()));
+        btnPanel = barBtn("", v -> hideBrowse());
+        b.addView(btnPanel);
         b.addView(barBtn("←", v -> {
             if (kw.web.canGoBack()) kw.web.goBack();
         }));
         b.addView(barBtn("⟳", v -> kw.web.reload()));
-        b.addView(barBtn("＋ Bu yayını ekle", v -> addCurrentChannel()));
+        btnAdd = barBtn("", v -> addCurrentChannel());
+        b.addView(btnAdd);
+        applyBarLang();
         return b;
     }
 
@@ -164,10 +175,10 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {
         }
         if (slug != null && Store.addChannel(this, slug)) {
-            Toast.makeText(this, slug + " listeye eklendi", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L.t(this, "toast.added", slug), Toast.LENGTH_SHORT).show();
             panel.evaluateJavascript("window.onChannels&&onChannels()", null);
         } else {
-            Toast.makeText(this, "Önce bir yayın sayfası aç (kick.com/kullanıcıadı)", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, L.t(this, "toast.openStream"), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -224,7 +235,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 String[] ch = Store.channels(MainActivity.this);
                 if (ch.length == 0) {
-                    Toast.makeText(MainActivity.this, "Önce en az bir yayın ekle", Toast.LENGTH_LONG).show();
+                    Toast.makeText(MainActivity.this, L.t(MainActivity.this, "toast.needChannel"), Toast.LENGTH_LONG).show();
                     return;
                 }
                 WatchService.start(MainActivity.this, ch);
@@ -268,6 +279,7 @@ public class MainActivity extends Activity {
         public void setPref(String k, String v) {
             if (k != null && k.matches("[A-Za-z]{1,20}") && v != null && v.length() < 20) {
                 Store.setPref(MainActivity.this, k, v);
+                if (k.equals("lang")) runOnUiThread(MainActivity.this::applyBarLang);
             }
         }
 
@@ -360,7 +372,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(ClipData.newPlainText("kdh", text == null ? "" : text));
-                Toast.makeText(MainActivity.this, "Kopyalandı", Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, L.t(MainActivity.this, "toast.copied"), Toast.LENGTH_SHORT).show();
             });
         }
 
@@ -368,7 +380,7 @@ public class MainActivity extends Activity {
         public void logout() {
             runOnUiThread(() -> {
                 kw.logout();
-                Toast.makeText(MainActivity.this, "Çıkış yapıldı", Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, L.t(MainActivity.this, "toast.loggedOut"), Toast.LENGTH_SHORT).show();
             });
         }
 

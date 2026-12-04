@@ -16,7 +16,14 @@ final class State {
     static volatile String quality = "";
     /** Ana oynatma listesinden zorlanan en dusuk kalite (orn. "160p"); bos = zorlanmadi. */
     static volatile String forcedQ = "";
-    static volatile String msg = "Hazır";
+    /** Dil bagimsiz mesaj referansi (JSON dizi: [anahtar, arg...]); panel ve bildirim secili dilde cozer. */
+    static volatile String msg = "[\"msg.ready\"]";
+    static volatile String msgKey = "msg.ready";
+
+    static void setMsg(org.json.JSONArray ref) {
+        msg = ref.toString();
+        msgKey = ref.optString(0);
+    }
     /** Son zamanlarda cevrimdisi bulunan yayinlar (JSON dizisi). */
     static volatile String offlineList = "[]";
     static volatile int idx;
@@ -37,7 +44,7 @@ final class State {
         channel = "";
         quality = "";
         forcedQ = "";
-        msg = "Başlatılıyor…";
+        setMsg(L.r("msg.starting"));
         offlineList = "[]";
         idx = 0;
         total = 0;
@@ -84,7 +91,7 @@ final class State {
             o.put("w", w);
             o.put("h", h);
             o.put("quality", quality.isEmpty() ? forcedQ : quality);
-            o.put("msg", msg);
+            o.put("msg", new JSONArray(msg));
             o.put("offlineList", new JSONArray(offlineList));
             o.put("startedAt", startedAt);
             o.put("verifiedMs", verifiedMs);

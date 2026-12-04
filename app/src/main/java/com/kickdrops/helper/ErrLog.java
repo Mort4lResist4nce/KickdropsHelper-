@@ -105,7 +105,7 @@ final class ErrLog {
     /** Gunlugu Indirilenler/KickDrops-log.txt olarak kaydeder; sonucu kisa metin olarak dondurur. */
     static synchronized String export(Context c) {
         String text = read();
-        if (text.isEmpty()) return "Günlük boş";
+        if (text.isEmpty()) return L.t(c, "log.empty");
         try {
             byte[] data = text.getBytes(StandardCharsets.UTF_8);
             if (Build.VERSION.SDK_INT >= 29) {
@@ -114,9 +114,9 @@ final class ErrLog {
                 v.put(MediaStore.Downloads.MIME_TYPE, "text/plain");
                 v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
                 Uri u = c.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-                if (u == null) return "Kaydedilemedi";
+                if (u == null) return L.t(c, "log.failed");
                 try (OutputStream o = c.getContentResolver().openOutputStream(u)) {
-                    if (o == null) return "Kaydedilemedi";
+                    if (o == null) return L.t(c, "log.failed");
                     o.write(data);
                 }
             } else {
@@ -125,9 +125,9 @@ final class ErrLog {
                     o.write(data);
                 }
             }
-            return "Indirilenler/KickDrops-log.txt olarak kaydedildi";
+            return L.t(c, "log.saved");
         } catch (Throwable t) {
-            return "Kaydedilemedi";
+            return L.t(c, "log.failed");
         }
     }
 }
