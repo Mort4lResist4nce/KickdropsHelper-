@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.7
+# Kick Drops Yardımcısı (Android) v3.8
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -108,3 +108,12 @@ Ekran kapalıyken kısa ağ kesintisi ya da oynatıcı hatası ("Internet Connec
 Ayarlar → Genel ayarlar → **Dil**: Türkçe, English, Azərbaycanca, Русский, Español, Deutsch, العربية. Seçim anında uygulanır (panel metinleri, durum satırı, kampanya kartları, tarih/saat biçimi; Arapçada sağdan sola), kaydedilir ve uygulama yeniden açılınca korunur. Bildirimler, bildirim kanalı adları, "Durdur" eylemi, tarayıcı çubuğu düğmeleri ve toast mesajları da seçili dilde gösterilir.
 
 Tüm metinler tek kaynaktan gelir: `tools/gen_i18n.py` → `app/src/main/assets/i18n.js` (panel ve Java aynı dosyayı okur). Üretici, her anahtarın 7 dilde dolu ve yer tutucularının (`{0}`…) uyumlu olduğunu doğrular. Yeni metin eklemek için `k(...)` satırı ekleyip `python3 tools/gen_i18n.py app/src/main/assets/i18n.js` çalıştır. Uygulama adı (başlatıcıdaki etiket) çeviri dışıdır.
+
+## Gece AFK düzeltmesi (v3.8)
+
+Loglardaki RENDER-GONE / ERR_INTERNET_DISCONNECTED / Failed to fetch / takıldı zincirine karşı:
+- Kick WebView'inin render süreci artık `RENDERER_PRIORITY_IMPORTANT` (arka planda düşmez, ekran kapalıyken sistem tarafından öldürülme riski azalır).
+- Render süreci ölürse WebView 1,5 sn sonra yeniden kurulup yayın yüklenir; 10 dk içinde 4. çöküşten sonra 60 sn beklenir (döngü yok).
+- Yayın sayfası ağ hatasıyla yüklenemezse 5/10/20/40/60 sn aralıklarla (üst sınır 60 sn) yeniden denenir; oynatıcı ilerleyince sayaç sıfırlanır.
+- Ağ yokken Drops isteği atılmaz; ağ dönünce (5 sn sonra) bir kez yeniden denenir.
+- Wake/Wi-Fi kilitleri her dakika kontrol edilip düşmüşse yeniden alınır.

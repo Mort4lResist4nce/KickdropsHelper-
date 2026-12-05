@@ -95,6 +95,8 @@ public final class KickWeb {
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(w, true);
 
+        // Ekran kapaliyken oynatici sureci "arka plan" onceligine dusup sistem tarafindan oldurulmesin (RENDER-GONE).
+        w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         w.addJavascriptInterface(new Bridge(), "KickBridge");
         w.setWebChromeClient(new WebChromeClient());
         w.setWebViewClient(new WebViewClient() {
@@ -102,7 +104,17 @@ public final class KickWeb {
             public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
                 // Oynatici sureci bellek yuzunden olurse uygulama coker; yeni WebView kurup yayina devam et.
                 ErrLog.w(ctx, "RENDER-GONE", "kick web crash=" + d.didCrash() + " (yeni WebView kuruluyor)");
-                if (v == web) main.post(KickWeb.this::recoverWeb);
+                if (v == web) {
+                    // Art arda olursa dongu olmasin: 10 dk icinde 4. cokusten sonra 60 sn bekle.
+                    long now = android.os.SystemClock.elapsedRealtime();
+                    if (now - goneFirst > 600000L) {
+                        goneFirst = now;
+                        goneCount = 0;
+                    }
+                    goneCount++;
+                    main.removeCallbacks(recoverRun);
+                    main.postDelayed(recoverRun, goneCount >= 4 ? 60000L : 1500L);
+                }
                 return true;
             }
 
@@ -127,7 +139,15 @@ public final class KickWeb {
 
             @Override
             public void onReceivedError(WebView v, WebResourceRequest r, android.webkit.WebResourceError e) {
-                if (r.isForMainFrame()) ErrLog.w(ctx, "PAGE", r.getUrl().getHost() + " " + e.getErrorCode() + " " + e.getDescription());
+                if (!r.isForMainFrame()) return;
+                ErrLog.w(ctx, "PAGE", r.getUrl().getHost() + " " + e.getErrorCode() + " " + e.getDescription());
+                // Ag kesintisinde yayin sayfasi yuklenemediyse kontrollu yeniden dene (5,10,20,40,60 sn; ust sinir 60 sn).
+                if (State.running && !streamUrl.isEmpty() && r.getUrl().toString().startsWith(streamUrl)) {
+                    long d = Math.min(60000L, 5000L << Math.min(errRetry, 4));
+                    errRetry++;
+                    main.removeCallbacks(retryLoad);
+                    main.postDelayed(retryLoad, d);
+                }
             }
 
             @Override
@@ -234,6 +254,24 @@ public final class KickWeb {
         } catch (Exception e) {
             ErrLog.w(ctx, "DROPS", "yanit okunamadi");
         }
+    }
+
+    private long goneFirst;
+    private int goneCount;
+    private int errRetry;
+    private final Runnable recoverRun = this::recoverWeb;
+    private final Runnable retryLoad = new Runnable() {
+        @Override
+        public void run() {
+            if (State.running && !streamUrl.isEmpty()) {
+                ErrLog.w(ctx, "PAGE", "yayin sayfasi yeniden deneniyor (" + errRetry + ")");
+                web.loadUrl(streamUrl);
+            }
+        }
+    };
+
+    void pageOk() {
+        errRetry = 0;
     }
 
     private void recoverWeb() {
@@ -456,7 +494,10 @@ public final class KickWeb {
 
         @JavascriptInterface
         public void report(String json) {
-            if (trusted()) State.onReport(json);
+            if (trusted()) {
+                State.onReport(json);
+                if (State.progressing) pageOk();
+            }
         }
 
         @JavascriptInterface

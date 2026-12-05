@@ -54,6 +54,8 @@ public class WatchService extends Service {
     private volatile boolean netUp = true;
     private volatile long netAt;
     private int offlineChecks;
+    private boolean dropsRetry;
+    private long locksAt;
     private long lastDrops;
     private String lastNotifText = "";
     private boolean watching;
@@ -212,9 +214,23 @@ public class WatchService extends Service {
                 }
             }
 
-            if (now - lastDrops > Store.num(WatchService.this, "dropsMin", 5) * 60000L) {
+            // Ag yokken Drops istegi atilmaz ("Failed to fetch"); ag donunce bir kez yeniden denenir.
+            boolean dropsDue = now - lastDrops > Store.num(WatchService.this, "dropsMin", 5) * 60000L
+                    || (dropsRetry && now - lastDrops > 60000L);
+            if (dropsDue && netUp && now - netAt > 5000L) {
                 lastDrops = now;
+                dropsRetry = false;
                 kw.fetchDrops();
+            }
+
+            // Sistem kilitleri dusmusse (OEM guc yonetimi) yeniden al.
+            if (now - locksAt > 60000L) {
+                locksAt = now;
+                try {
+                    if (wl != null && !wl.isHeld()) wl.acquire();
+                    if (wifi != null && !wifi.isHeld()) wifi.acquire();
+                } catch (Exception ignored) {
+                }
             }
 
             if (!watching) return;
@@ -340,6 +356,7 @@ public class WatchService extends Service {
                     netUp = true;
                     netAt = System.currentTimeMillis();
                     ErrLog.w(WatchService.this, "NET", "ag geri geldi");
+                    dropsRetry = true;
                     h.post(() -> {
                         if (watching && !State.progressing
                                 && System.currentTimeMillis() - State.startedAt > 15000L) {
