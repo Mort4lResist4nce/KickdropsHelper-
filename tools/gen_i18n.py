@@ -94,6 +94,15 @@ k('finder.none', "Yayın bulunamadı (sayfa okunamadı). Ayarlar → Kick'i aç 
   'No se encontró ningún directo (no se pudo leer la página). Puedes elegir uno manualmente en Ajustes → Abrir Kick.',
   'Kein Stream gefunden (Seite nicht lesbar). Du kannst manuell über Einstellungen → Kick öffnen wählen.',
   'لم يُعثر على بث (تعذّرت قراءة الصفحة). يمكنك الاختيار يدويًا عبر الإعدادات ← فتح Kick.')
+k('finder.foundElig', 'Yalnızca bu kampanyaya katılan kanallar listelendi. Canlı olanlar üstte; diğerlerinin canlı olup olmadığı doğrulanamadı (çevrimdışıysa farm otomatik atlar).',
+  'Only channels that take part in this campaign are listed. Live ones come first; for the others live status could not be verified (Farm skips them automatically if offline).',
+  'Yalnız bu kampaniyada iştirak edən kanallar göstərilir. Canlı olanlar yuxarıdadır; digərlərinin canlı olub-olmadığı təsdiqlənmədi (oflayndırsa farm avtomatik keçir).',
+  'Показаны только каналы, участвующие в этой кампании. Сначала идут те, что в эфире; для остальных статус эфира проверить не удалось (если канал офлайн, фарм пропустит его сам).',
+  'Solo se muestran los canales que participan en esta campaña. Los que están en directo van primero; del resto no se pudo verificar si emiten (Farm los omite solo si están sin conexión).',
+  'Es werden nur Kanäle angezeigt, die an dieser Kampagne teilnehmen. Live-Kanäle stehen oben; bei den übrigen ließ sich der Live-Status nicht prüfen (Farm überspringt sie automatisch, wenn sie offline sind).',
+  'تُعرض فقط القنوات المشاركة في هذه الحملة. القنوات المباشرة أولًا؛ أما البقية فلم يمكن التحقق من كونها مباشرة (يتجاوزها الفارم تلقائيًا إن كانت غير متصلة).')
+k('finder.live', 'Canlı', 'Live', 'Canlı', 'В эфире', 'En directo', 'Live', 'مباشر')
+k('finder.unverified', 'Canlı durumu doğrulanamadı', 'Live status not verified', 'Canlı statusu təsdiqlənmədi', 'Статус эфира не проверен', 'Estado en directo sin verificar', 'Live-Status nicht geprüft', 'لم يتم التحقق من حالة البث')
 k('finder.added', '✓ Eklendi', '✓ Added', '✓ Əlavə edildi', '✓ Добавлено', '✓ Añadido', '✓ Hinzugefügt', '✓ تمت الإضافة')
 k('finder.add', '＋ Ekle', '＋ Add', '＋ Əlavə et', '＋ Добавить', '＋ Añadir', '＋ Hinzufügen', '＋ إضافة')
 k('raw.summary', 'Ham yanıt (doğrulama için)', 'Raw response (for verification)', 'Xam cavab (yoxlama üçün)', 'Сырой ответ (для проверки)', 'Respuesta sin procesar (para verificar)', 'Rohantwort (zur Überprüfung)', 'الاستجابة الخام (للتحقق)')

@@ -566,7 +566,7 @@ function campCard(m,full){
     var chips=el('div','chips');
     if(m.cat&&m.cat.slug){
       var fb=el('button','primary small',tx('btn.findLive'));
-      fb.onclick=function(){startFind(m.cat.slug,m.cat.name||m.name)};
+      fb.onclick=function(){startFind(m.cat.slug,m.cat.name||m.name,m.channels)};
       chips.appendChild(fb);
     }
     m.channels.slice(0,12).forEach(function(sl){
@@ -646,7 +646,16 @@ function readDrops(force){
 }
 
 // ---------- yayin bulucu ----------
-function startFind(slug,name){
+// elig: kampanyanin katilimci kanal listesi (varsa yalnizca bunlar gosterilir; canli olanlar kategori taramasiyla ayirt edilir)
+var findElig=null;
+function eligList(live){
+  var set={};(live||[]).forEach(function(s){set[String(s.slug).toLowerCase()]=s});
+  var on=[],off=[];
+  findElig.forEach(function(sl){var h=set[sl.toLowerCase()];if(h)on.push({slug:sl,text:h.text,live:true});else off.push({slug:sl,live:false})});
+  return on.concat(off).slice(0,40);
+}
+function startFind(slug,name,elig){
+  findElig=(elig&&elig.length)?elig:null;
   $('finder').hidden=false;
   lastFname=name||slug;$('ftitle').textContent=tx('finder.titleFor',[lastFname]);
   setFstat('finder.searching');
@@ -656,22 +665,26 @@ function startFind(slug,name){
   findTimer=setInterval(function(){
     n++;
     if(App.getStreamsAt()>findReq){clearInterval(findTimer);showStreams()}
-    else if(n>45){clearInterval(findTimer);setFstat('finder.timeout')}
+    else if(n>45){clearInterval(findTimer);
+      if(findElig){lastStreams=eligList([]);setFstat('finder.foundElig');renderFinderButtons()}
+      else setFstat('finder.timeout')}
   },1000);
   $('finder').scrollIntoView();
 }
 var lastStreams=[];
 function showStreams(){
-  var d;try{d=JSON.parse(App.getStreams())}catch(e){setFstat('finder.unreadable');return}
-  lastStreams=d.list||[];
-  setFstat(lastStreams.length?'finder.found':'finder.none');
+  var d;try{d=JSON.parse(App.getStreams())}catch(e){if(findElig){lastStreams=eligList([]);setFstat('finder.foundElig');renderFinderButtons();return}setFstat('finder.unreadable');return}
+  if(findElig){lastStreams=eligList(d.list);setFstat('finder.foundElig')}
+  else{lastStreams=d.list||[];setFstat(lastStreams.length?'finder.found':'finder.none')}
   renderFinderButtons();
 }
 function renderFinderButtons(){
   var l=$('flist');if(!l)return;l.textContent='';
   lastStreams.forEach(function(s){
     var d=el('div','fs'),n=el('div','n');n.appendChild(el('b','',s.slug));
-    if(s.text)n.appendChild(el('small','',s.text));
+    if(s.live===true)n.appendChild(el('small','',tx('finder.live')+(s.text?' · '+s.text:'')));
+    else if(s.live===false)n.appendChild(el('small','',tx('finder.unverified')));
+    else if(s.text)n.appendChild(el('small','',s.text));
     d.appendChild(n);
     var b=el('button',inQueue(s.slug)?'secondary small':'primary small',inQueue(s.slug)?tx('finder.added'):tx('finder.add'));
     b.disabled=inQueue(s.slug);b.onclick=function(){addCh(s.slug)};
