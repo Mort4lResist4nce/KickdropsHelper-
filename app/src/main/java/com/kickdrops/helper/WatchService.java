@@ -55,6 +55,10 @@ public class WatchService extends Service {
     private volatile long netAt;
     private int offlineChecks;
     private boolean dropsRetry;
+    /** Tum yayinlar denendiyse servis durmaz: bu zamana kadar bekler, sonra yayinlari yeniden dener. */
+    private long waitUntil;
+    private boolean waitNotified;
+    private static final long WAIT_MS = 5 * 60000L;
     private long locksAt;
     private long lastDrops;
     private String lastNotifText = "";
@@ -117,6 +121,8 @@ public class WatchService extends Service {
         chans = c;
         idx = resumed ? Math.max(0, Math.min(Store.activeIdx(this), c.length - 1)) : 0;
         failStreak = 0;
+        waitUntil = 0;
+        waitNotified = false;
         reloads = 0;
         badSince = 0;
         offlineAt.clear();
@@ -182,12 +188,30 @@ public class WatchService extends Service {
                 badSince = 0;
                 reloads = 0;
                 failStreak = 0;
+                waitUntil = 0;
+                waitNotified = false;
                 offlineChecks = 0;
                 State.setMsg(L.r("msg.playing"));
             } else {
                 if (badSince == 0) badSince = now;
                 // Ag yokken ya da yeni geri geldiyse sayaclar islemez: kesinti yayin hatasi sayilmaz.
                 if (!netUp || now - netAt < 30000L) badSince = now;
+                if (waitUntil != 0) {
+                    if (now < waitUntil) {
+                        badSince = now; // bekleme suresi: sayac islemez
+                    } else {
+                        // Bekleme bitti: sirayla yeniden dene (cevrimdisi isaretlerini temizle)
+                        waitUntil = 0;
+                        offlineAt.clear();
+                        idx = (idx + 1) % chans.length;
+                        reloads = 0;
+                        badSince = 0;
+                        offlineChecks = 0;
+                        ErrLog.w(WatchService.this, "WATCH", "bekleme bitti, yayinlar yeniden deneniyor");
+                        loadCurrent();
+                        publishOffline();
+                    }
+                }
                 long bad = now - badSince;
                 if (State.offline && bad > 20000L) {
                     if (offlineChecks < 1) {
@@ -280,7 +304,17 @@ public class WatchService extends Service {
         if (markOffline && !State.channel.isEmpty()) offlineAt.put(State.channel, System.currentTimeMillis());
         failStreak++;
         if (failStreak >= Math.max(2, chans.length * 2)) {
-            shutdown(true, L.r("why.allTried", why));
+            // Hepsi denendi (ornegin yayinci yayini bitirdi): servisi DURDURMA; bekle ve yeniden dene.
+            failStreak = 0;
+            reloads = 0;
+            badSince = 0;
+            waitUntil = System.currentTimeMillis() + WAIT_MS;
+            ErrLog.w(this, "WATCH-WAIT", "tum yayinlar denendi, 5 dk sonra yeniden denenecek");
+            State.setMsg(L.r("msg.allWait", why));
+            if (!waitNotified) {
+                waitNotified = true;
+                notifyAlert(L.t(this, "alert.waitTitle"), L.t(this, "msg.allWait", why));
+            }
             return;
         }
         int n = chans.length;

@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.9
+# Kick Drops Yardımcısı (Android) v3.10
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -121,3 +121,7 @@ Loglardaki RENDER-GONE / ERR_INTERNET_DISCONNECTED / Failed to fetch / takıldı
 ## Kanal bulucu: yalnızca kampanyaya katılan kanallar (v3.9)
 
 Kampanya Kick'ten katılımcı kanal listesi veriyorsa ("Canlı yayın bul" artık) yalnızca bu kanalları listeler; kategori taramasında canlı çıkanlar üstte "Canlı" etiketiyle, diğerleri "Canlı durumu doğrulanamadı" ile gösterilir (çevrimdışı kanalı farm otomatik atlar). Kampanya liste vermiyorsa (her kanalda geçerli) eski kategori taraması aynen çalışır.
+
+## Servis artık kendi kendine durmuyor (v3.10)
+
+Gece logunda servis, tek yayın kalınca (yayıncı yayını bitirince) "tüm yayınlar denendi" diyerek kendini kapatıyordu. Artık tüm yayınlar denendiğinde servis **durmaz**: tek bir bildirim gösterir ("Yayınlar bekleniyor"), 5 dakika bekler ve yayınları sırayla yeniden dener; yayın dönünce farm kendiliğinden devam eder. Yalnızca sen "Durdur"a basınca durur. Hata günlüğünde `WATCH-WAIT` satırı görünür.
