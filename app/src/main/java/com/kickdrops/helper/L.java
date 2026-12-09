@@ -13,28 +13,56 @@ import java.nio.charset.StandardCharsets;
 final class L {
     private L() {}
 
-    private static JSONObject dict;
+    private static String raw;
+    private static final java.util.Map<String, JSONObject> langs = new java.util.HashMap<>();
 
-    private static synchronized JSONObject dict(Context c) {
-        if (dict != null) return dict;
+    private static synchronized String raw(Context c) {
+        if (raw != null) return raw;
         try (InputStream in = c.getApplicationContext().getAssets().open("i18n.js")) {
             ByteArrayOutputStream bo = new ByteArrayOutputStream();
             byte[] b = new byte[8192];
             int n;
             while ((n = in.read(b)) > 0) bo.write(b, 0, n);
-            String s = bo.toString(StandardCharsets.UTF_8.name());
-            int a = s.indexOf('{');
-            int z = s.indexOf("\nwindow.I18N_NAMES");
-            dict = new JSONObject(s.substring(a, s.lastIndexOf('}', z) + 1));
+            raw = bo.toString(StandardCharsets.UTF_8.name());
         } catch (Throwable t) {
-            dict = new JSONObject();
+            raw = "";
         }
-        return dict;
+        return raw;
+    }
+
+    /** Yalnizca istenen dilin blogunu ayristirir (hepsini degil): acilista ana is parcacigini yormaz. Dosya bicimi: "\n\"xx\": {" ... "\n}". */
+    private static synchronized JSONObject lang(Context c, String l) {
+        JSONObject o = langs.get(l);
+        if (o != null) return o;
+        try {
+            String s = raw(c);
+            int a = s.indexOf("\n\"" + l + "\": {");
+            if (a < 0) throw new IllegalStateException("dil yok");
+            a = s.indexOf('{', a);
+            int z = s.indexOf("\n}", a);
+            o = new JSONObject(s.substring(a, z + 2));
+        } catch (Throwable t) {
+            o = new JSONObject();
+        }
+        langs.put(l, o);
+        return o;
+    }
+
+    /** Arka planda onceden isit (ana is parcacigini bekletmemek icin). */
+    static void warm(final Context c) {
+        final Context app = c.getApplicationContext();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                lang(app, lang(app));
+                lang(app, "tr");
+            }
+        }).start();
     }
 
     static String lang(Context c) {
         String l = Store.pref(c, "lang", "tr");
-        return dict(c).has(l) ? l : "tr";
+        return l.matches("tr|en|az|ru|es|de|ar") ? l : "tr";
     }
 
     /** Anahtar + argumanlardan ic ice mesaj referansi olusturur. */
@@ -66,14 +94,8 @@ final class L {
         try {
             JSONArray a = ref instanceof JSONArray ? (JSONArray) ref : r(String.valueOf(ref));
             String key = a.getString(0);
-            JSONObject d = dict(c);
-            String s = null;
-            JSONObject ld = d.optJSONObject(lang);
-            if (ld != null) s = ld.optString(key, null);
-            if (s == null) {
-                JSONObject tr = d.optJSONObject("tr");
-                if (tr != null) s = tr.optString(key, null);
-            }
+            String s = lang(c, lang).optString(key, null);
+            if (s == null) s = lang(c, "tr").optString(key, null);
             if (s == null) return key;
             for (int i = 1; i < a.length(); i++) {
                 Object v = a.get(i);

@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         ErrLog.init(this);
+        L.warm(this);
         kw = KickWeb.get(this);
 
         root = new FrameLayout(this);
@@ -108,9 +109,22 @@ public class MainActivity extends Activity {
     private Button btnPanel;
     private Button btnAdd;
 
+    /** Metinler arka planda cozulur, ana is parcacigi acilista dil dosyasini beklemez. */
     private void applyBarLang() {
-        if (btnPanel != null) btnPanel.setText(L.t(this, "bar.panel"));
-        if (btnAdd != null) btnAdd.setText(L.t(this, "bar.add"));
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final String p = L.t(MainActivity.this, "bar.panel");
+                final String ad = L.t(MainActivity.this, "bar.add");
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (btnPanel != null) btnPanel.setText(p);
+                        if (btnAdd != null) btnAdd.setText(ad);
+                    }
+                });
+            }
+        }).start();
     }
 
     private LinearLayout buildBar() {
@@ -279,7 +293,7 @@ public class MainActivity extends Activity {
         public void setPref(String k, String v) {
             if (k != null && k.matches("[A-Za-z]{1,20}") && v != null && v.length() < 20) {
                 Store.setPref(MainActivity.this, k, v);
-                if (k.equals("lang")) runOnUiThread(MainActivity.this::applyBarLang);
+                if (k.equals("lang")) applyBarLang();
             }
         }
 

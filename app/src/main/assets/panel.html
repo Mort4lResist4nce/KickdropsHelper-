@@ -789,7 +789,9 @@ document.addEventListener('click',function(e){
   [].forEach.call(g.children,function(x){x.className=(x===b?'on':'')});
 });
 
-initSettings();loadChannels();poll();readDrops();refreshSetup();
+initSettings();loadChannels();poll();
+// agir ilk cizimler (kampanya kartlari, kurulum) ilk boyamadan sonra: acilista donma olmasin
+setTimeout(function(){readDrops();refreshSetup()},60);
 var t0='farm';try{t0=localStorage.getItem('tab')||'farm'}catch(e){}
 show(['farm','drops','set'].indexOf(t0)>=0?t0:'farm');
 setInterval(poll,1500);setInterval(readDrops,5000);
