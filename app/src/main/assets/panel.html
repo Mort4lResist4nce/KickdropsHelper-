@@ -267,7 +267,7 @@ function show(t){
   ['farm','drops','set'].forEach(function(k){$('tab-'+k).hidden=(k!==t);$('n-'+k).className=(k===t?'on':'')});
   try{localStorage.setItem('tab',t)}catch(e){}
   window.scrollTo(0,0);
-  if(t==='drops'||t==='farm'){var at=App.getDropsAt();if(!at||Date.now()-at>120000)refreshDrops();else readDrops(true)}
+  if(t==='drops'||t==='farm'){var at=App.getDropsAt();if(!at)refreshDrops();else readDrops(true)}
   if(t==='set'){readNet();readLog();refreshSetup()}
 }
 
