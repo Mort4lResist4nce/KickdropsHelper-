@@ -502,7 +502,7 @@ function build(d){
       if(tt){r.leftMin=tt.left;r.assumed=!!tt.assumed}
       if(r.pct!==null&&r.pct>=99.95)r.leftMin=0;
     });
-    m.all=m.rewards;m.rewards=m.all.filter(function(r){return r.type});
+    m.all=m.rewards;m.rewards=m.all.filter(function(r){return r.type==='badge'}); // yalnizca rozet (Badge) odulleri gosterilir
     m.all.forEach(function(r){if(!r.type)hid.push(m.name+' → '+r.name)});
     if(m.rewards.length)vis.push(m);else hiddenCamps++;
   });
