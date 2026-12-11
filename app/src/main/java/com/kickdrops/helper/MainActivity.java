@@ -106,6 +106,7 @@ public class MainActivity extends Activity {
         }
     }
 
+    private volatile boolean sheetOpen;
     private Button btnPanel;
     private Button btnAdd;
 
@@ -198,6 +199,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (!browsing && sheetOpen) {
+            panel.evaluateJavascript("closeSheet()", null); // rozet detay sayfasi aciksa once o kapanir
+            return;
+        }
         if (browsing) {
             if (kw.web.canGoBack()) kw.web.goBack();
             else hideBrowse();
@@ -218,6 +223,11 @@ public class MainActivity extends Activity {
 
     /** panel.html ile kopru. Yalnizca yerel sayfa bu arayuze erisir. */
     public final class PanelApi {
+        @JavascriptInterface
+        public void sheet(boolean open) {
+            sheetOpen = open;
+        }
+
         @JavascriptInterface
         public String getState() {
             return State.toJson(Store.totalMs(MainActivity.this), kw.hasSessionCookie());
