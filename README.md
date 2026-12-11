@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.17
+# Kick Drops Yardımcısı (Android) v3.18
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -160,3 +160,7 @@ Farm çalışırken kalıcı bildirimde kanal adı ve doğrulanmış süreye ek 
 - Geri tuşu artık açık rozet detay sayfasını önce kapatır (eskiden uygulamayı arka plana atıyordu).
 - Farm canlı özetindeki durum yazısı ("izleniyor / çevrimdışı / duraklatıldı") durum değişince anında güncellenir.
 - Canlı özetteki rozet satırı dokunulabilir görünür.
+
+## Rozet detayında tarihler (v3.18)
+
+Rozet detay sayfası artık Kick'in kendi kampanya verisinden başlangıç (yoksa kampanyanın oluşturulma) ve bitiş tarihini saatiyle, cihaz saat dilimine göre gösterir. Rozet alınmışsa alınma zamanı: Kick ödül verisinde alınma zamanı alanı varsa o, yoksa yalnızca uygulamanın %100'e ulaştığını tespit ettiği zaman ("uygulama tespit etti" notuyla); hiçbiri yoksa "Kick bu saati vermiyor" yazar. Hiçbir tarih tahmin edilmez.

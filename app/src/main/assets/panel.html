@@ -560,7 +560,7 @@ function build(d){
       map[key]=m;nameMap[nk]=m;
       if(c.category&&typeof c.category==='object')m.cat=c.category;
       if(c.organization&&typeof c.organization==='object')m.org=c.organization;
-      if(c.ends_at)m.ends=c.ends_at;if(c.starts_at)m.starts=c.starts_at;if(c.status)m.status=String(c.status);
+      if(c.ends_at)m.ends=c.ends_at;if(c.starts_at)m.starts=c.starts_at;if(c.created_at)m.created=c.created_at;if(c.status)m.status=String(c.status);
       if(tag==='progress')m.prog=true;
       m.cx=m.cx||{};Object.keys(c).forEach(function(k){var v=c[k];if(typeof v==='number'||typeof v==='string')m.cx[k]=v});
       (c.rewards||[]).forEach(function(rw){addReward(m,rw,c)});
@@ -627,14 +627,29 @@ function celebrate(name){
     setTimeout(function(){b.className='cel out';setTimeout(function(){if(b.parentNode)b.parentNode.removeChild(b)},500)},5000);
   }catch(e){}
 }
+var claimMem={},ppMem={};
+function loadJ(k,mem){try{var v=JSON.parse(localStorage.getItem(k)||'{}');for(var x in mem)if(v[x]===undefined)v[x]=mem[x];return v}catch(e){return mem}}
+function saveJ(k,o){try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}}
+function fdt(ms){try{return new Date(ms).toLocaleString(loc(),{dateStyle:'medium',timeStyle:'short'})}catch(e){return new Date(ms).toLocaleString()}}
+// Kick odul alaninda alinma zamani varsa onu kullanir; yoksa yalniz uygulamanin tespit ettigi zaman
+function claimInfo(m,r){
+  var cx=r.cx||{},k;
+  for(k in cx){if(/^(claimed|completed|received|earned|awarded|redeemed)_?(at|on|time|date)$/i.test(k)){var t=Date.parse(cx[k]);if(!isNaN(t))return {t:t,kick:true}}}
+  var cl=loadJ('kdh_claim',claimMem),v=cl[m.id+'|'+r.name];
+  return v?{t:v,kick:false}:null;
+}
 function checkDone(){
   if(!lastB)return;
+  var pp=loadJ('kdh_pp',ppMem),cl=loadJ('kdh_claim',claimMem),dirty=false;
   lastB.camps.forEach(function(m){m.rewards.forEach(function(r){
-    var k=m.id+'|'+r.name,cur=r.pct===null?0:r.pct,prev=donePrev[k];donePrev[k]=cur;
+    var k=m.id+'|'+r.name,cur=r.pct===null?0:r.pct,prev=donePrev[k]!==undefined?donePrev[k]:pp[k];donePrev[k]=cur;
+    if(pp[k]!==cur){pp[k]=cur;ppMem[k]=cur;dirty=true}
     if(prev!==undefined&&prev<99.95&&cur>=99.95){
       celebAt['d|'+k]=Date.now();celebAt['f|'+k]=Date.now();celebrate(r.name);
+      if(!cl[k]){cl[k]=Date.now();claimMem[k]=cl[k];dirty=true}
     }
   })});
+  if(dirty){saveJ('kdh_pp',pp);saveJ('kdh_claim',cl)}
 }
 function renderColl(){
   var box=$('coll'),seen={},items=[];
@@ -691,9 +706,17 @@ function openBadge(m,r){
   kv(tx('sheet.camp'),m.name);
   kv(tx('sheet.cat'),m.cat&&m.cat.name);
   var e=m.ends?Date.parse(m.ends):NaN;
-  kv(tx('sheet.end'),isNaN(e)?'':(new Date(e).toLocaleDateString(loc())+' · '+left(m)));
+  var st0=m.starts?Date.parse(m.starts):NaN,cr=m.created?Date.parse(m.created):NaN;
+  if(!isNaN(st0))kv(tx('sheet.start'),fdt(st0));
+  else if(!isNaN(cr))kv(tx('sheet.created'),fdt(cr));
+  kv(tx('sheet.end'),isNaN(e)?'':(fdt(e)+' · '+left(m)));
+  if(r.claimed||(r.pct!==null&&r.pct>=99.95)){
+    var ci=claimInfo(m,r);
+    kv(tx('sheet.got'),ci?(ci.kick?fdt(ci.t):tx('sheet.gotDet',[fdt(ci.t)])):tx('sheet.gotNone'));
+  }
   kv(tx('sheet.units'),r.req?(r.cur+' / '+r.req):'');
   if(r.pct!==null)kv(tx('rw.left',['']).replace(/[:：]\s*$/,''),r.pct>=99.95?tx('rw.leftDone'):(r.leftMin!==undefined?fmtLeft(r.leftMin)+(r.assumed?tx('rw.assumed'):''):tx('rw.leftUnknown')));
+  var srcn=el('p','note',tx('sheet.src'));srcn.style.fontSize='12px';box.appendChild(srcn);
   var acts=el('div','acts');
   if(m.cat&&m.cat.slug&&cls(m)==='active'&&!(r.pct>=99.95)){
     var fb=el('button','primary',tx('btn.findLive'));
