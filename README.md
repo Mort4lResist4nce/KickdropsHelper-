@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.14
+# Kick Drops Yardımcısı (Android) v3.15
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -144,3 +144,9 @@ Panel, Farm/Drops sekmesi açılırken veri 2 dakikadan eskiyse gizli Kick WebVi
 - **Tamamlanma animasyonu:** uygulama açıkken bir rozet %100'e ulaşınca halka dalgası, karttan geçen ışık süpürmesi ve alttan kayan cam efektli bir "Rozet tamamlandı" bildirimi (konfeti yok). "Animasyonları azalt" ayarı açıksa animasyonlar kapanır.
 - **Rozet koleksiyonu:** Drops sekmesinin altında, Kick'in ilerleme verisinde "alınmış" görünen rozetlerin galerisi.
 - **Vurgu rengi:** Ayarlar → Genel'den yeşil / mor / mavi / turuncu.
+
+## Rozet detayı, canlı özet, geçiş animasyonları (v3.15)
+
+- **Rozet detayı:** Drops/Farm'daki bir rozete ya da koleksiyondaki rozete dokununca alttan açılan bir sayfa: büyük halka, kampanya, kategori, bitiş tarihi, birim sayıları, kalan süre ve "Canlı yayın bul" düğmesi. Veriler yalnızca Kick'ten gelenlerdir.
+- **Farm canlı özeti:** Farm çalışırken sekmenin üstünde izlenen kanal (baş harfli avatar, izleme sırasında nabız efekti), doğrulanmış süre ve ilerlemesi en yüksek rozetin halkası. Kanal avatarı için doğrulanmış bir veri kaynağı olmadığından baş harf kullanılır.
+- **Geçiş animasyonları:** Sekme geçişinde yumuşak kayma ve kartların sırayla belirmesi. "Animasyonları azalt" açıksa kapanır.
