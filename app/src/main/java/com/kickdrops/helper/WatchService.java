@@ -19,6 +19,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -467,10 +468,12 @@ public class WatchService extends Service {
         Intent stop = new Intent(this, WatchService.class).setAction(ACTION_STOP);
         PendingIntent sp = PendingIntent.getService(this, 1, stop, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         String title = State.channel.isEmpty() ? L.t(this, "app.title") : "Kick · " + State.channel;
+        int nl = text.indexOf('\n');
+        String shortText = nl > 0 ? text.substring(0, nl) + " · " + text.substring(nl + 1) : text;
         return new Notification.Builder(this, CH_WATCH)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title)
-                .setContentText(text)
+                .setContentText(shortText)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -479,10 +482,66 @@ public class WatchService extends Service {
                 .build();
     }
 
+    private long nbAt = -1;
+    private String nbText = "";
+
+    /** Kick'in ilerleme verisinden, ilerlemesi en yuksek (henuz bitmemis) rozet. Yalnizca Kick'in verdigi yuzdeyi gosterir. */
+    private String nearestBadge() {
+        try {
+            KickWeb kw = KickWeb.get(this);
+            if (kw.dropsAt == nbAt) return nbText;
+            nbAt = kw.dropsAt;
+            nbText = "";
+            String raw = kw.dropsJson;
+            if (raw == null || raw.isEmpty()) return nbText;
+            JSONArray rs = new JSONObject(raw).optJSONArray("results");
+            if (rs == null) return nbText;
+            double best = 0;
+            String bestName = null;
+            long now = System.currentTimeMillis();
+            for (int i = 0; i < rs.length(); i++) {
+                JSONObject r = rs.optJSONObject(i);
+                if (r == null || r.optInt("status") != 200 || !r.optString("url").contains("progress")) continue;
+                JSONArray data = new JSONObject(r.optString("body")).optJSONArray("data");
+                if (data == null) continue;
+                for (int j = 0; j < data.length(); j++) {
+                    JSONObject c = data.optJSONObject(j);
+                    if (c == null) continue;
+                    String ends = c.optString("ends_at", "");
+                    if (!ends.isEmpty()) {
+                        try {
+                            if (java.time.Instant.parse(ends).toEpochMilli() < now) continue;
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    JSONArray rw = c.optJSONArray("rewards");
+                    if (rw == null) continue;
+                    for (int k = 0; k < rw.length(); k++) {
+                        JSONObject x = rw.optJSONObject(k);
+                        if (x == null || !"badge".equals(x.optString("in_app_reward_type")) || x.optBoolean("claimed")) continue;
+                        double p = x.optDouble("progress", 0);
+                        if (p <= 1) p *= 100;
+                        if (p > 0 && p < 99.95 && p > best) {
+                            best = p;
+                            bestName = x.optString("name", "");
+                        }
+                    }
+                }
+            }
+            if (bestName != null && !bestName.isEmpty()) {
+                nbText = L.t(this, "notif.badge", bestName, String.format(java.util.Locale.US, "%.1f", best));
+            }
+        } catch (Exception ignored) {
+        }
+        return nbText;
+    }
+
     private void updateNotif() {
         String text = L.t(this, "notif.text",
                 State.progressing ? L.t(this, "msg.playing") : L.fromJson(this, State.msg),
                 fmt(State.verifiedMs), State.h > 0 ? " · " + State.h + "p" : "");
+        String nb = nearestBadge();
+        if (!nb.isEmpty()) text = text + "\n" + nb;
         if (text.equals(lastNotifText)) return;
         lastNotifText = text;
         getSystemService(NotificationManager.class).notify(ID_WATCH, buildNotif(text));

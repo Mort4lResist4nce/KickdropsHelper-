@@ -242,6 +242,7 @@ k('alert.waitTitle', 'Yayınlar bekleniyor', 'Waiting for streams', 'Yayımlar g
 k('notif.chWatch', 'Arka plan izleme', 'Background watching', 'Arxa plan izləmə', 'Фоновый просмотр', 'Vigilancia en segundo plano', 'Hintergrundbetrieb', 'المشاهدة في الخلفية')
 k('notif.chAlert', 'Uyarılar', 'Alerts', 'Xəbərdarlıqlar', 'Оповещения', 'Avisos', 'Hinweise', 'التنبيهات')
 k('notif.text', '{0} · oynatıcı doğrulamalı süre {1}{2}', '{0} · player-verified time {1}{2}', '{0} · oynadıcı ilə təsdiqlənmiş müddət {1}{2}', '{0} · время, подтверждённое плеером, {1}{2}', '{0} · tiempo verificado por el reproductor {1}{2}', '{0} · vom Player bestätigte Zeit {1}{2}', '{0} · الوقت المؤكَّد من المشغّل {1}{2}')
+k('notif.badge', 'En yakın rozet: {0} · %{1}', 'Closest badge: {0} · {1}%', 'Ən yaxın nişan: {0} · %{1}', 'Ближайший значок: {0} · {1}%', 'Insignia más cercana: {0} · {1}%', 'Nächstes Abzeichen: {0} · {1}%', 'أقرب شارة: {0} · {1}%')
 k('alert.switchTitle', 'Yayın değişti', 'Stream changed', 'Yayım dəyişdi', 'Трансляция сменилась', 'Cambió el directo', 'Stream gewechselt', 'تغيّر البث')
 k('alert.switchBody', '{0}. Şimdi: {1}', '{0}. Now: {1}', '{0}. İndi: {1}', '{0}. Сейчас: {1}', '{0}. Ahora: {1}', '{0}. Jetzt: {1}', '{0}. الآن: {1}')
 k('alert.stopTitle', 'Kick Drops durdu', 'Kick Drops stopped', 'Kick Drops dayandı', 'Kick Drops остановлен', 'Kick Drops se detuvo', 'Kick Drops wurde gestoppt', 'توقّف Kick Drops')

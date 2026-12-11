@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.15
+# Kick Drops Yardımcısı (Android) v3.16
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -150,3 +150,7 @@ Panel, Farm/Drops sekmesi açılırken veri 2 dakikadan eskiyse gizli Kick WebVi
 - **Rozet detayı:** Drops/Farm'daki bir rozete ya da koleksiyondaki rozete dokununca alttan açılan bir sayfa: büyük halka, kampanya, kategori, bitiş tarihi, birim sayıları, kalan süre ve "Canlı yayın bul" düğmesi. Veriler yalnızca Kick'ten gelenlerdir.
 - **Farm canlı özeti:** Farm çalışırken sekmenin üstünde izlenen kanal (baş harfli avatar, izleme sırasında nabız efekti), doğrulanmış süre ve ilerlemesi en yüksek rozetin halkası. Kanal avatarı için doğrulanmış bir veri kaynağı olmadığından baş harf kullanılır.
 - **Geçiş animasyonları:** Sekme geçişinde yumuşak kayma ve kartların sırayla belirmesi. "Animasyonları azalt" açıksa kapanır.
+
+## Bildirimde en yakın rozet (v3.16)
+
+Farm çalışırken kalıcı bildirimde kanal adı ve doğrulanmış süreye ek olarak, Kick'in ilerleme verisine göre ilerlemesi en yüksek henüz bitmemiş rozetin adı ve yüzdesi görünür (genişletilmiş bildirimde ayrı satır). Yüzde yalnızca Kick'in verdiği değerdir, tahmin değildir; veri her yenilemede güncellenir.
