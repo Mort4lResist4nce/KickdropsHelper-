@@ -469,7 +469,7 @@ public final class KickWeb {
 
     private synchronized void addNet(String json) {
         net.addLast(json);
-        while (net.size() > 150) net.removeFirst();
+        while (net.size() > 300) net.removeFirst();
     }
 
     public final class Bridge {

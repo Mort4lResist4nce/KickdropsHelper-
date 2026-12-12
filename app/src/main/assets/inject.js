@@ -34,7 +34,7 @@
     var RX = { test: function (u) {
       try {
         if (window.__kdhNet === false) return false; // Farm calisirken govde kopyalama yok (pil/bellek)
-        var l = new URL(String(u), location.href); return /(^|\.)kick\.com$/i.test(l.hostname) && /\/api\//.test(l.pathname); } catch (e) { return false; }
+        var l = new URL(String(u), location.href); return /(^|\.)kick\.com$/i.test(l.hostname) && !/(\/_next\/static\/|\.(js|css|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|m3u8|ts|mp4|map)(\?|$))/i.test(l.pathname); } catch (e) { return false; }
     } };
     var nlog = function (u, st, m, body) {
       try { KickBridge.netlog(JSON.stringify({ u: String(u).slice(0, 300), s: st, m: m || 'GET', b: (body || '').slice(0, 2200), t: Date.now() })); } catch (e) {}
@@ -67,6 +67,25 @@
       });
       return _o.apply(this, arguments);
     };
+  } catch (e) {}
+
+  // Tanilama: "Daily Reward" paneli ekranda ise metnini kaydet (seri, odul adlari, sifirlanma saati). Yalnizca okuma.
+  try {
+    var dpLast = '';
+    setInterval(function () {
+      try {
+        if (window.__kdhNet === false) return;
+        var all = document.querySelectorAll('body *'), hit = null;
+        for (var i = 0; i < all.length; i++) {
+          var e = all[i];
+          if (!e.children.length && /daily reward/i.test(e.textContent || '')) { hit = e; break; }
+        }
+        if (!hit) return;
+        var n = hit; for (var j = 0; j < 5 && n.parentElement && n.parentElement !== document.body; j++) n = n.parentElement;
+        var t = (n.innerText || n.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 900);
+        if (t && t !== dpLast) { dpLast = t; KickBridge.netlog(JSON.stringify({ u: 'diag://dailypanel ' + t, s: 0, m: 'D', b: '', t: Date.now() })); }
+      } catch (e) {}
+    }, 2500);
   } catch (e) {}
 
   var last = { t: -1, ts: 0 };
