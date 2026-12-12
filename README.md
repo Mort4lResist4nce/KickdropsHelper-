@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.21
+# Kick Drops Yardımcısı (Android) v3.22
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -179,3 +179,7 @@ Panel başlığındaki ve açılış animasyonundaki düz "K" harfi, uygulamanı
 - **Hepsini ekle:** Canlı yayın bulucuda sıraya eklenmemiş birden fazla yayın varsa tek dokunuşla hepsi eklenir (tek tek "＋ Ekle" zaten vardı).
 - **Tema modları:** Koyu, saf siyah, açık. Durum/gezinme çubuğu da temayla eşleşir.
 - **Haftalık grafik:** Farm sekmesinin altında son 7 günün uygulama tarafından doğrulanan izleme süresi. Kick'in onayladığı süre değildir; kartta belirtilir.
+
+## Kuyruk sıralaması (v3.22)
+
+Yayın sırasındaki her kanalın solunda bir tutamaç (⋮⋮) var: basılı tutup sürükleyerek kanalın yerini değiştirirsin; diğer satırlar yerlerini yumuşakça açar, bırakınca yeni sıra kaydedilir. Sürüklerken liste yeniden çizilmez. Mevcut ↑ düğmesi ve ✕ aynen duruyor.
