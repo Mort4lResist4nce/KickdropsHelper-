@@ -268,35 +268,6 @@ html[data-theme=light] .card{box-shadow:0 1px 2px rgba(20,32,26,.06)}
     <p class="note" data-i18n="setup.note"></p>
   </div>
 
-  <div class="card">
-    <h2 data-i18n="diag.title"></h2>
-    <p class="note" style="margin-top:6px" data-i18n="diag.note"></p>
-    <ol>
-      <li data-i18n-html="diag.li1"></li>
-      <li data-i18n-html="diag.li2"></li>
-      <li data-i18n-html="diag.li3"></li>
-    </ol>
-    <button class="secondary" onclick="App.openKick('https://kick.com/')" data-i18n="btn.openKickAdv"></button>
-    <div style="display:flex;gap:8px;margin-top:10px">
-      <button class="secondary small" style="flex:1" onclick="readNet()" data-i18n="btn.refreshLog"></button>
-      <button class="secondary small" style="flex:1" onclick="App.copy(App.getNetLog())" data-i18n="btn.copy"></button>
-      <button class="danger small" style="flex:1" onclick="App.clearNetLog();readNet()" data-i18n="btn.clear"></button>
-    </div>
-    <pre id="net">—</pre>
-  </div>
-
-  <div class="card">
-    <h2 data-i18n="elog.title"></h2>
-    <p class="note" style="margin-top:6px" data-i18n-html="elog.note"></p>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <button class="secondary small" style="flex:1" onclick="readLog()" data-i18n="btn.refresh"></button>
-      <button class="secondary small" style="flex:1" onclick="App.copy(App.getLog())" data-i18n="btn.copy"></button>
-      <button class="secondary small" style="flex:1" onclick="App.exportLog()" data-i18n="btn.saveDl"></button>
-      <button class="danger small" style="flex:1" onclick="App.clearLog();readLog()" data-i18n="btn.clear"></button>
-    </div>
-    <pre id="elog">—</pre>
-  </div>
-
   <p class="note" style="text-align:center" data-i18n="footer"></p>
 </section>
 
@@ -1091,12 +1062,14 @@ function renderFinderButtons(){
 
 // ---------- tanilama ----------
 function readLog(){
+  if(!$('elog'))return;
   var t='';try{t=App.getLog()||''}catch(e){}
   var l=t.split('\n');if(l.length>80)l=l.slice(-80);
-  $('elog').textContent=t?l.join('\n'):tx('elog.none');
+  var e=$('elog');if(e)e.textContent=t?l.join('\n'):tx('elog.none');
 }
 window.onerror=function(m,u,l){try{App.jsError(String(m)+' @'+l)}catch(e){}};
 function readNet(){
+  if(!$('net'))return;
   var a;try{a=JSON.parse(App.getNetLog())}catch(e){a=[]}
   if(!a.length){$('net').textContent=tx('net.empty');return}
   $('net').textContent=a.map(function(x){

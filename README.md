@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.23
+# Kick Drops Yardımcısı (Android) v3.24
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -188,3 +188,7 @@ Yayın sırasındaki her kanalın solunda bir tutamaç (⋮⋮) var: basılı tu
 
 - **Drops'ta arama ve sıralama:** Kampanya, oyun veya rozet adına göre arama (büyük/küçük harf ve aksan duyarsız, ör. "solen" → "Şölen") ve sıralama: Önerilen (eski davranış), İlerleme, Bitiş tarihi, A–Z. Seçilen sıralama hatırlanır.
 - **Kuyruk uygunluk işareti:** Kuyruktaki her kanalın altında, Kick'in kampanya verisindeki kanal listelerine göre bir not: "Rozet için uygun" (listede), "Kategoriye bağlı" (kanal kısıtı olmayan kategori kampanyası var; uygunluk kanalın yayınladığı kategoriye bağlı), "Aktif rozet kampanyalarında yok" (tüm aktif kampanyalar kanal kısıtlı ve bu kanal listede değil). Yalnızca bilgidir; Farm'ın davranışı değişmedi.
+
+## Sadeleştirilmiş Ayarlar (v3.24)
+
+Ayarlar ekranından "Tanılama" ve "Hata günlüğü" bölümleri kaldırıldı (yalnızca arayüz). Hata günlüğü ve ağ kaydı arka planda tutulmaya devam eder (`kdh-log.txt`); yeniden görünür yapmak gerekirse arayüz bölümleri geri eklenebilir.
