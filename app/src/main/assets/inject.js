@@ -37,7 +37,7 @@
         var l = new URL(String(u), location.href); return /(^|\.)kick\.com$/i.test(l.hostname) && /\/api\//.test(l.pathname); } catch (e) { return false; }
     } };
     var nlog = function (u, st, m, body) {
-      try { KickBridge.netlog(JSON.stringify({ u: String(u).slice(0, 300), s: st, m: m || 'GET', b: (body || '').slice(0, 900), t: Date.now() })); } catch (e) {}
+      try { KickBridge.netlog(JSON.stringify({ u: String(u).slice(0, 300), s: st, m: m || 'GET', b: (body || '').slice(0, 2200), t: Date.now() })); } catch (e) {}
     };
     var _f = window.fetch;
     if (_f) {
