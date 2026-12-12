@@ -168,6 +168,8 @@ html[data-theme=light] .card{box-shadow:0 1px 2px rgba(20,32,26,.06)}
 .wk .tot{display:flex;justify-content:space-between;align-items:baseline}.wk .tot b{font-size:20px;font-variant-numeric:tabular-nums}
 @keyframes wkUp{to{transform:none}}
 @media (prefers-reduced-motion:reduce){.wk .col i{animation:none;transform:none}}
+.dtools{display:flex;gap:8px;margin-top:10px}.dtools input{flex:1;min-width:0;padding:10px 12px;font-size:14px}.dtools select{width:auto;max-width:42%;padding:10px 8px;font-size:14px;background:var(--s2);color:var(--txt);border:1px solid var(--bd2);border-radius:11px}
+.ch .n small{display:block;font-weight:600;font-size:11px;margin-top:2px;color:var(--muted)}.ch .n small.ok{color:var(--green)}.ch .n small.no{color:var(--warn)}
 </style></head><body>
 <div id="splash" aria-hidden="true"><div class="lg"><svg viewBox="0 0 112 112"><circle class="r0" cx="56" cy="56" r="50"/><circle class="r1" cx="56" cy="56" r="50"/></svg><div class="tile"><img src="logo.png" alt=""></div></div><h1 data-i18n="app.title"></h1><div class="ss" data-i18n="app.sub"></div><div class="ln"><i></i></div></div>
 <main>
@@ -217,6 +219,7 @@ html[data-theme=light] .card{box-shadow:0 1px 2px rgba(20,32,26,.06)}
       <button data-f="done" data-i18n="seg.done"></button>
       <button data-f="all" data-i18n="seg.all"></button>
     </div>
+    <div class="dtools"><input id="dq" type="search" data-i18n-ph="drops.search" autocomplete="off"><select id="dsort" aria-label="sort"><option value="smart" data-i18n="sort.smart"></option><option value="pct" data-i18n="sort.pct"></option><option value="end" data-i18n="sort.end"></option><option value="az" data-i18n="sort.az"></option></select></div>
     <div id="derr" class="note"></div>
   </div>
   <div id="finder" class="card" hidden>
@@ -433,6 +436,23 @@ function addSlug(){
 function inQueue(s){return channels.some(function(c){return c.toLowerCase()===String(s).toLowerCase()})}
 function addCh(s){App.addChannel(s);loadChannels()}
 var lastListKey='';
+// Kuyruk kanali, aktif rozet kampanyalarinin Kick'ten gelen kanal listesinde mi?
+function queueElig(){
+  if(!lastB)return null;
+  var listed={},open=false,any=false;
+  lastB.camps.forEach(function(m){
+    if(cls(m)!=='active'||allDone(m))return;
+    any=true;
+    if(m.channels&&m.channels.length)m.channels.forEach(function(sl){listed[String(sl).toLowerCase()]=1});else open=true;
+  });
+  if(!any)return null;
+  return {listed:listed,open:open};
+}
+function eligState(c,E){
+  if(!E)return '';
+  if(E.listed[String(c).toLowerCase()])return 'ok';
+  return E.open?'cat':'no';
+}
 var dragging=false;
 // Kuyruk sirasi: tutamacdan surukle-birak. Suruklerken liste yeniden cizilmez.
 function dragStart(e,row,idx){
@@ -466,7 +486,8 @@ function dragStart(e,row,idx){
 function renderList(){
   if(dragging)return;
   var run=st&&st.running, off=(st&&st.offlineList)||[];
-  var key=JSON.stringify([channels,run,st&&st.channel,off]);
+  var E=queueElig();
+  var key=JSON.stringify([channels,run,st&&st.channel,off,channels.map(function(c){return eligState(c,E)})]);
   if(key===lastListKey)return; lastListKey=key;
   $('qcount').textContent=channels.length;
   var l=$('list');l.textContent='';
@@ -481,7 +502,9 @@ function renderList(){
       d.appendChild(gp);
     }
     d.appendChild(el('span','i',(i+1)+'.'));
-    d.appendChild(el('span','n',c));
+    var nm=el('span','n',c),es=eligState(c,E);
+    if(es)nm.appendChild(el('small',es,tx('q.'+es)));
+    d.appendChild(nm);
     if(run){
       if(st.channel===c) d.appendChild(el('span','pill',tx('ch.watching')));
       else if(off.indexOf(c)>=0) d.appendChild(el('span','pill bad',tx('ch.offline')));
@@ -934,6 +957,20 @@ function sortCamps(list){
     return endT(c,0)-endT(a,0);
   });
 }
+var dsort='smart';
+function norm(x){try{return String(x||'').toLocaleLowerCase(loc()).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ı/g,'i')}catch(e){return String(x||'').toLowerCase()}}
+function maxPct(m){var v=-1;m.rewards.forEach(function(r){if(r.pct!==null&&r.pct>v)v=r.pct});return v}
+function sortBy(list,mode){
+  if(mode==='pct')list.sort(function(a,c){return maxPct(c)-maxPct(a)});
+  else if(mode==='end')list.sort(function(a,c){var ea=cls(a)==='ended'?1:0,ec=cls(c)==='ended'?1:0;return ea!==ec?ea-ec:endT(a,1e15)-endT(c,1e15)});
+  else if(mode==='az')list.sort(function(a,c){return String(a.name).localeCompare(String(c.name),loc())});
+  else sortCamps(list);
+}
+function matchQ(m,q){
+  if(!q)return true;
+  var hay=norm([m.name,m.cat&&m.cat.name].concat(m.rewards.map(function(r){return r.name})).join(' '));
+  return q.split(/\s+/).every(function(w){return hay.indexOf(w)>=0});
+}
 function renderDrops(){
   var box=$('camps');box.textContent='';
   renderColl();
@@ -944,8 +981,9 @@ function renderDrops(){
   b.camps.forEach(function(m){var k=cls(m);if(k==='active')cnt.active++;else if(k==='done')cnt.done++});
   var names={active:tx('seg.active'),done:tx('seg.done'),all:tx('seg.all')};
   [].forEach.call(document.querySelectorAll('#seg button'),function(x){x.textContent=names[x.dataset.f]+' ('+cnt[x.dataset.f]+')'});
-  var list=b.camps.filter(function(m){return filt==='all'||cls(m)===filt});
-  sortCamps(list);
+  var q=norm($('dq').value.trim());
+  var list=b.camps.filter(function(m){return (filt==='all'||cls(m)===filt)&&matchQ(m,q)});
+  sortBy(list,dsort);
   if(!list.length){
     box.appendChild(el('div','note',b.camps.length?tx('list.empty'):(b.hiddenCamps?tx('drops.noEmote'):tx('drops.unreadable'))));return;
   }
@@ -962,6 +1000,8 @@ function renderFarm(){
   }
   list.forEach(function(m){box.appendChild(campCard(m,false))});
 }
+$('dq').addEventListener('input',function(){renderDrops()});
+$('dsort').addEventListener('change',function(){dsort=this.value;App.setPref('dropSort',dsort);renderDrops()});
 document.getElementById('seg').addEventListener('click',function(e){
   var f=e.target&&e.target.dataset&&e.target.dataset.f;if(!f)return;
   filt=f;[].forEach.call(document.querySelectorAll('#seg button'),function(b){b.className=(b.dataset.f===f?'on':'')});
@@ -992,7 +1032,7 @@ function readDrops(force){
   var hb=lastB.hidden;
   var sm=[];(lastData.results||[]).forEach(function(r){try{var cs=[];findCamps(JSON.parse(r.body),cs);var c0=cs.filter(function(c){return c.rewards&&c.rewards.length})[0];if(c0)sm.push(JSON.stringify(c0.rewards[0]).slice(0,600))}catch(e){}});
   $('raw').textContent=(sm.length?(tx('raw.sample')+'\n'+sm.join('\n')+'\n\n'):'')+(hb.length?(tx('raw.hidden')+'\n- '+hb.join('\n- ')+'\n\n'):'')+JSON.stringify((lastData.results||[]).map(function(r){return {url:r.url,status:r.status,body:(r.body||r.error||'').slice(0,3000)}}),null,1);
-  renderDrops();renderFarm();renderLive();
+  renderDrops();renderFarm();renderLive();renderList();
 }
 
 // ---------- yayin bulucu ----------
@@ -1134,6 +1174,7 @@ function initSettings(){
   applyStatic();
   $('s-notif').checked=App.getPref('notifySwitch','1')==='1';
   $('s-bw').checked=App.getPref('badgeAlerts','1')==='1';
+  dsort=App.getPref('dropSort','smart');$('dsort').value=dsort;
   $('s-snd').checked=snd.on;
   [].forEach.call(document.querySelectorAll('.seg[data-k]'),function(g){
     var v=App.getPref(g.dataset.k,g.dataset.d);

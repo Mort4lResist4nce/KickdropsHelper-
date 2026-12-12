@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.22
+# Kick Drops Yardımcısı (Android) v3.23
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -183,3 +183,8 @@ Panel başlığındaki ve açılış animasyonundaki düz "K" harfi, uygulamanı
 ## Kuyruk sıralaması (v3.22)
 
 Yayın sırasındaki her kanalın solunda bir tutamaç (⋮⋮) var: basılı tutup sürükleyerek kanalın yerini değiştirirsin; diğer satırlar yerlerini yumuşakça açar, bırakınca yeni sıra kaydedilir. Sürüklerken liste yeniden çizilmez. Mevcut ↑ düğmesi ve ✕ aynen duruyor.
+
+## Drops arama/sıralama ve kuyruk uygunluğu (v3.23)
+
+- **Drops'ta arama ve sıralama:** Kampanya, oyun veya rozet adına göre arama (büyük/küçük harf ve aksan duyarsız, ör. "solen" → "Şölen") ve sıralama: Önerilen (eski davranış), İlerleme, Bitiş tarihi, A–Z. Seçilen sıralama hatırlanır.
+- **Kuyruk uygunluk işareti:** Kuyruktaki her kanalın altında, Kick'in kampanya verisindeki kanal listelerine göre bir not: "Rozet için uygun" (listede), "Kategoriye bağlı" (kanal kısıtı olmayan kategori kampanyası var; uygunluk kanalın yayınladığı kategoriye bağlı), "Aktif rozet kampanyalarında yok" (tüm aktif kampanyalar kanal kısıtlı ve bu kanal listede değil). Yalnızca bilgidir; Farm'ın davranışı değişmedi.
