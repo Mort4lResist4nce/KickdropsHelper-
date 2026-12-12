@@ -169,6 +169,7 @@ public class WatchService extends Service {
 
         private void step() {
             long now = System.currentTimeMillis();
+            trackDaily();
             KickWeb kw = KickWeb.get(WatchService.this);
             kw.web.resumeTimers();
             syncChannels();
@@ -344,6 +345,10 @@ public class WatchService extends Service {
         h.removeCallbacksAndMessages(null);
         cleanup();
         if (State.running) Store.addTotal(this, State.verifiedMs);
+        if (dPend > 0) {
+            Store.addDaily(this, dPend);
+            dPend = 0;
+        }
         Store.clearActive(this);
         State.running = false;
         State.progressing = false;
@@ -482,6 +487,49 @@ public class WatchService extends Service {
                 .build();
     }
 
+    private long dBase = -1, dPend = 0, dFlush = 0, bwAt = -1;
+    private int evId = 10;
+
+    /** Gunluk dogrulanmis izleme suresini 30 sn'de bir kaydeder. */
+    private void trackDaily() {
+        long v = State.verifiedMs;
+        if (dBase < 0 || v < dBase) dBase = v;
+        dPend += v - dBase;
+        dBase = v;
+        long now = System.currentTimeMillis();
+        if (dPend > 0 && now - dFlush > 30000) {
+            Store.addDaily(this, dPend);
+            dPend = 0;
+            dFlush = now;
+        }
+    }
+
+    /** Kick verisi yenilendiyse yeni rozet kampanyasi / tamamlanan rozet icin bildirim gonderir. */
+    private void checkBadgeEvents() {
+        try {
+            KickWeb kw = KickWeb.get(this);
+            if (kw.dropsAt == bwAt) return;
+            bwAt = kw.dropsAt;
+            java.util.List<BadgeWatch.Ev> evs = BadgeWatch.diff(this, kw.dropsJson);
+            if (!Store.flag(this, "badgeAlerts", true)) return;
+            for (BadgeWatch.Ev e : evs) {
+                String title = L.t(this, e.done ? "alert.doneTitle" : "alert.newTitle");
+                String text = e.done ? L.t(this, "alert.doneBody", e.badge, e.camp) : L.t(this, "alert.newBody", e.badge, e.camp);
+                Notification n = new Notification.Builder(this, CH_ALERT)
+                        .setSmallIcon(R.drawable.ic_stat)
+                        .setContentTitle(title)
+                        .setContentText(text)
+                        .setStyle(new Notification.BigTextStyle().bigText(text))
+                        .setAutoCancel(true)
+                        .setContentIntent(openIntent())
+                        .build();
+                getSystemService(NotificationManager.class).notify(evId++, n);
+                if (evId > 60) evId = 10;
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     private long nbAt = -1;
     private String nbText = "";
 
@@ -537,6 +585,7 @@ public class WatchService extends Service {
     }
 
     private void updateNotif() {
+        checkBadgeEvents();
         String text = L.t(this, "notif.text",
                 State.progressing ? L.t(this, "msg.playing") : L.fromJson(this, State.msg),
                 fmt(State.verifiedMs), State.h > 0 ? " · " + State.h + "p" : "");

@@ -90,6 +90,30 @@ final class Store {
         p(c).edit().putLong("totalMs", totalMs(c) + ms).apply();
     }
 
+    static String dayKey(long t) {
+        return new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date(t));
+    }
+
+    /** Uygulamanin dogruladigi izleme suresini gune gore biriktirir (son 14 gun). */
+    static void addDaily(Context c, long ms) {
+        if (ms <= 0) return;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(pref(c, "daily", "{}"));
+            String k = dayKey(System.currentTimeMillis());
+            o.put(k, o.optLong(k, 0L) + ms);
+            java.util.TreeSet<String> keys = new java.util.TreeSet<>();
+            java.util.Iterator<String> it = o.keys();
+            while (it.hasNext()) keys.add(it.next());
+            while (keys.size() > 14) o.remove(keys.pollFirst());
+            setPref(c, "daily", o.toString());
+        } catch (Exception ignored) {
+        }
+    }
+
+    static String dailyJson(Context c) {
+        return pref(c, "daily", "{}");
+    }
+
     static String pref(Context c, String k, String def) {
         return p(c).getString("pref_" + k, def);
     }

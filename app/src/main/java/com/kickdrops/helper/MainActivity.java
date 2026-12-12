@@ -43,6 +43,27 @@ public class MainActivity extends Activity {
             "community", "settings", "login", "signup", "terms-of-service", "privacy-policy",
             "api", "clips", "videos", "subscriptions", "support"));
 
+    private static int themeBg(String t) {
+        return "light".equals(t) ? 0xFFEEF2EF : "black".equals(t) ? 0xFF000000 : BG;
+    }
+
+    /** Tema: pencere, durum/gezinme cubugu ve panel arka plani panelin temasiyla uyumlu olsun. */
+    private void applyTheme(String t) {
+        final int bg = themeBg(t);
+        final boolean light = "light".equals(t);
+        runOnUiThread(() -> {
+            if (root == null || panel == null) return;
+            root.setBackgroundColor(bg);
+            panel.setBackgroundColor(bg);
+            getWindow().setStatusBarColor(bg);
+            getWindow().setNavigationBarColor(bg);
+            View d = getWindow().getDecorView();
+            int f = d.getSystemUiVisibility();
+            int mask = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            d.setSystemUiVisibility(light ? (f | mask) : (f & ~mask));
+        });
+    }
+
     private FrameLayout root;
     private WebView panel;
     private LinearLayout browse;
@@ -58,11 +79,13 @@ public class MainActivity extends Activity {
         L.warm(this);
         kw = KickWeb.get(this);
 
+        String th0 = Store.pref(this, "theme", "dark");
+        int bg0 = themeBg(th0);
         root = new FrameLayout(this);
-        root.setBackgroundColor(BG);
+        root.setBackgroundColor(bg0);
 
         panel = new WebView(this);
-        panel.setBackgroundColor(BG);
+        panel.setBackgroundColor(bg0);
         WebSettings s = panel.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -97,6 +120,7 @@ public class MainActivity extends Activity {
         hideBrowse();
 
         setContentView(root);
+        applyTheme(th0);
         panel.loadUrl("file:///android_asset/panel.html");
 
         if (Build.VERSION.SDK_INT >= 33
@@ -224,6 +248,11 @@ public class MainActivity extends Activity {
     /** panel.html ile kopru. Yalnizca yerel sayfa bu arayuze erisir. */
     public final class PanelApi {
         @JavascriptInterface
+        public String getDaily() {
+            return Store.dailyJson(MainActivity.this);
+        }
+
+        @JavascriptInterface
         public void sheet(boolean open) {
             sheetOpen = open;
         }
@@ -304,6 +333,7 @@ public class MainActivity extends Activity {
             if (k != null && k.matches("[A-Za-z]{1,20}") && v != null && v.length() < 20) {
                 Store.setPref(MainActivity.this, k, v);
                 if (k.equals("lang")) applyBarLang();
+                if (k.equals("theme")) applyTheme(v);
             }
         }
 

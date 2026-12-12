@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.20
+# Kick Drops Yardımcısı (Android) v3.21
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -172,3 +172,10 @@ Uygulama her açıldığında yaklaşık 1,9 sn'lik kısa bir açılış: logo e
 ## Uygulama logosu her yerde (v3.20)
 
 Panel başlığındaki ve açılış animasyonundaki düz "K" harfi, uygulamanın kendi logosuyla (taçlı K + televizyon) değiştirildi. Bildirim çubuğu ikonu da aynı logonun tek renkli silüeti oldu (Android bildirim ikonları tek renk olmak zorundadır). Başlatıcı ikonu zaten bu logoydu.
+
+## Bildirimler, tema, haftalık grafik (v3.21)
+
+- **Rozet bildirimleri:** Farm servisi çalışırken Kick'in kampanya/ilerleme verisi her yenilendiğinde karşılaştırılır; yeni bir rozet kampanyası eklenirse ya da izlediğin bir rozet %100'e ulaşırsa bildirim gelir (Ayarlar'dan kapatılabilir). İlk çalıştırmada mevcut kampanyalar sessizce kaydedilir, bildirim yağmuru olmaz. Kick'e ek istek gönderilmez; yalnızca zaten çekilen veri karşılaştırılır. Farm kapalıyken veri çekilmediği için bildirim de gelmez.
+- **Hepsini ekle:** Canlı yayın bulucuda sıraya eklenmemiş birden fazla yayın varsa tek dokunuşla hepsi eklenir (tek tek "＋ Ekle" zaten vardı).
+- **Tema modları:** Koyu, saf siyah, açık. Durum/gezinme çubuğu da temayla eşleşir.
+- **Haftalık grafik:** Farm sekmesinin altında son 7 günün uygulama tarafından doğrulanan izleme süresi. Kick'in onayladığı süre değildir; kartta belirtilir.
