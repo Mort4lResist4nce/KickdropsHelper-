@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.19
+# Kick Drops Yardımcısı (Android) v3.20
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -168,3 +168,7 @@ Rozet detay sayfası artık Kick'in kendi kampanya verisinden başlangıç (yoks
 ## Açılış animasyonu (v3.19)
 
 Uygulama her açıldığında yaklaşık 1,9 sn'lik kısa bir açılış: logo etrafında çizilen halka, logoya süpürülen ışık, yumuşak parlama, başlık ve ince yükleme çizgisi; ardından yumuşakça panele geçiş. Panel arkada aynı anda hazırlandığı için bekletmez; dokunarak hemen geçilebilir. Seçili vurgu rengini kullanır, çeviri 7 dilde çalışır, "animasyonları kaldır" açıksa gösterilmez.
+
+## Uygulama logosu her yerde (v3.20)
+
+Panel başlığındaki ve açılış animasyonundaki düz "K" harfi, uygulamanın kendi logosuyla (taçlı K + televizyon) değiştirildi. Bildirim çubuğu ikonu da aynı logonun tek renkli silüeti oldu (Android bildirim ikonları tek renk olmak zorundadır). Başlatıcı ikonu zaten bu logoydu.
