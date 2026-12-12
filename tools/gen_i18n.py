@@ -13,6 +13,17 @@ k('app.title', 'Kick Drops Yardımcısı', 'Kick Drops Helper', 'Kick Drops Köm
 k('app.sub', 'Arka planda yayın izler', 'Watches streams in the background', 'Yayımları arxa planda izləyir', 'Смотрит трансляции в фоне', 'Ve directos en segundo plano', 'Sieht Streams im Hintergrund', 'يشاهد البثوث في الخلفية')
 k('nav.farm', 'Farm', 'Farm', 'Farm', 'Фарм', 'Farm', 'Farm', 'الفارم')
 k('nav.drops', 'Drops', 'Drops', 'Drops', 'Drops', 'Drops', 'Drops', 'Drops')
+k('nav.daily', 'Günlük', 'Daily', 'Gündəlik', 'Ежедневно', 'Diario', 'Täglich', 'يومي')
+k('daily.title', 'Günlük ödül', 'Daily reward', 'Gündəlik mükafat', 'Ежедневная награда', 'Recompensa diaria', 'Tägliche Belohnung', 'المكافأة اليومية')
+k('daily.take', 'Bugünkü ödülü aldım', 'I claimed today\'s reward', 'Bugünkü mükafatı aldım', 'Я забрал награду сегодня', 'Reclamé la recompensa de hoy', 'Heute abgeholt', 'استلمت مكافأة اليوم')
+k('daily.taken', 'Bugün alındı ✓ (geri almak için dokun)', 'Claimed today ✓ (tap to undo)', 'Bu gün alındı ✓ (geri almaq üçün toxun)', 'Сегодня получено ✓ (нажмите для отмены)', 'Reclamada hoy ✓ (toca para deshacer)', 'Heute abgeholt ✓ (zum Rückgängig tippen)', 'تم الاستلام اليوم ✓ (اضغط للتراجع)')
+k('daily.streak', 'Seri', 'Streak', 'Seriya', 'Серия', 'Racha', 'Serie', 'التتابع')
+k('daily.best', 'En iyi', 'Best', 'Ən yaxşı', 'Рекорд', 'Mejor', 'Rekord', 'الأفضل')
+k('daily.total', 'Toplam', 'Total', 'Cəmi', 'Всего', 'Total', 'Gesamt', 'المجموع')
+k('daily.days', 'gün', 'days', 'gün', 'дн.', 'días', 'Tage', 'أيام')
+k('daily.last', 'Son 14 gün', 'Last 14 days', 'Son 14 gün', 'Последние 14 дней', 'Últimos 14 días', 'Letzte 14 Tage', 'آخر 14 يومًا')
+k('daily.open', 'Kick\'i aç ve ödülü al', 'Open Kick and claim', 'Kick-i aç və mükafatı al', 'Открыть Kick и забрать', 'Abrir Kick y reclamar', 'Kick öffnen und abholen', 'افتح Kick واستلم')
+k('daily.note', 'Ödülü Kick\'te sen kendin alırsın; uygulama otomatik almaz. Burası yalnızca senin işaretlemene göre seriyi tutar, Kick verisi değildir.', 'You claim the reward on Kick yourself; the app never claims it. This only keeps a streak from your own marking and is not Kick data.', 'Mükafatı Kick-də özün alırsan; tətbiq avtomatik almır. Bura yalnız sənin işarələməyinə görə seriyanı saxlayır, Kick məlumatı deyil.', 'Награду вы забираете на Kick сами; приложение ничего не забирает. Здесь лишь серия по вашим отметкам, это не данные Kick.', 'La recompensa la reclamas tú en Kick; la app nunca la reclama. Esto solo guarda una racha según tu marca y no son datos de Kick.', 'Die Belohnung holst du selbst auf Kick ab; die App tut das nie. Hier wird nur eine Serie nach deiner Markierung geführt, keine Kick-Daten.', 'تستلم المكافأة بنفسك على Kick؛ التطبيق لا يستلمها أبدًا. هذا يحفظ التتابع حسب تأشيرك فقط وليس بيانات Kick.')
 k('nav.set', 'Ayarlar', 'Settings', 'Ayarlar', 'Настройки', 'Ajustes', 'Einstellungen', 'الإعدادات')
 
 # ---------- ortak butonlar ----------

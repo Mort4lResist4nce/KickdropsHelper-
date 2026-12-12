@@ -23,6 +23,10 @@ button.small{width:auto;margin:0;padding:8px 11px;font-size:13px}button:disabled
 input{width:100%;background:var(--ink);color:var(--txt);border:1px solid var(--bd2);border-radius:11px;padding:12px;font-size:15px;outline:none}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 .stat{background:var(--ink);border-radius:12px;padding:11px}.stat span{font-size:11px;color:var(--muted)}.stat b{display:block;font-size:19px;margin-top:3px;font-variant-numeric:tabular-nums}
+.dstats{display:flex;gap:8px;margin-top:14px}.dstats div{flex:1;background:var(--s2);border-radius:12px;padding:10px 6px;text-align:center}
+.dstats b{display:block;font-size:22px;color:var(--green)}.dstats span{font-size:11px;color:var(--muted);font-weight:700}
+.ddots{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}.ddots i{width:calc((100% - 65px)/14);min-width:16px;aspect-ratio:1;border-radius:50%;background:var(--s2);border:1px solid var(--line)}
+.ddots i.on{background:var(--green);border-color:var(--green)}.ddots i.today{outline:2px solid var(--gl);outline-offset:1px}
 .note{font-size:12px;line-height:1.5;color:var(--muted);margin-top:10px}
 .ch{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:9px 0}
 .ch{transition:transform .18s ease}.ch.drag{transition:none;position:relative;z-index:5;background:var(--panel);box-shadow:0 10px 26px rgba(0,0,0,.4);border-radius:12px}.ch .gp{touch-action:none;cursor:grab;padding:10px 6px;margin:-10px 0 -10px -6px;color:var(--muted);flex:none;display:flex;-webkit-user-select:none;user-select:none}.ch .n{flex:1;font-weight:650;overflow-wrap:anywhere}.ch .i{color:var(--muted);width:20px}
@@ -236,6 +240,23 @@ html[data-theme=light] .card{box-shadow:0 1px 2px rgba(20,32,26,.06)}
   <p class="note" data-i18n="drops.note"></p>
 </section>
 
+<!-- ============ GUNLUK ============ -->
+<section id="tab-daily" hidden>
+  <div class="card">
+    <div class="row"><h2 data-i18n="daily.title"></h2><span id="dstreak" class="pill off">0</span></div>
+    <button id="dtake" class="primary" style="margin-top:12px;width:100%"></button>
+    <div class="dstats">
+      <div><b id="dcur">0</b><span data-i18n="daily.streak"></span></div>
+      <div><b id="dbest">0</b><span data-i18n="daily.best"></span></div>
+      <div><b id="dtot">0</b><span data-i18n="daily.total"></span></div>
+    </div>
+    <p class="note" style="margin-top:14px" data-i18n="daily.last"></p>
+    <div id="ddots" class="ddots"></div>
+    <button id="dopen" class="small" style="margin-top:14px;width:100%" data-i18n="daily.open"></button>
+    <p class="note" data-i18n="daily.note"></p>
+  </div>
+</section>
+
 <!-- ============ AYARLAR ============ -->
 <section id="tab-set" hidden>
   <div class="card">
@@ -276,6 +297,7 @@ html[data-theme=light] .card{box-shadow:0 1px 2px rgba(20,32,26,.06)}
 <nav>
   <button id="n-farm" class="on" onclick="show('farm')"><b>🌾</b><span data-i18n="nav.farm"></span></button>
   <button id="n-drops" onclick="show('drops')"><b>🎁</b><span data-i18n="nav.drops"></span></button>
+  <button id="n-daily" onclick="show('daily')"><b>📅</b><span data-i18n="nav.daily"></span></button>
   <button id="n-set" onclick="show('set')"><b>⚙️</b><span data-i18n="nav.set"></span></button>
 </nav>
 
@@ -354,13 +376,36 @@ document.addEventListener('click',function(e){
 // ---------- sekmeler ----------
 function show(t){
   if(lastTab&&lastTab!==t)snd.play('tab');lastTab=t;
-  ['farm','drops','set'].forEach(function(k){$('tab-'+k).hidden=(k!==t);$('n-'+k).className=(k===t?'on':'')});
+  ['farm','drops','daily','set'].forEach(function(k){$('tab-'+k).hidden=(k!==t);$('n-'+k).className=(k===t?'on':'')});
   try{localStorage.setItem('tab',t)}catch(e){}
   window.scrollTo(0,0);
   var sec=$('tab-'+t);sec.classList.remove('enter');void sec.offsetWidth;sec.classList.add('enter');
   setTimeout(function(){sec.classList.remove('enter')},900);
   if(t==='drops'||t==='farm'){var at=App.getDropsAt();if(!at)refreshDrops();else readDrops(true)}
+  if(t==='daily')renderDaily();
   if(t==='set'){readNet();readLog();refreshSetup()}
+}
+
+
+// ---------- gunluk odul (elle isaretleme; Kick verisi degil, otomatik alma yok) ----------
+function dKey(d){return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function dLoad(){try{var a=JSON.parse(localStorage.getItem('kdh_daily')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function dSave(a){try{localStorage.setItem('kdh_daily',JSON.stringify(a.slice(-400)))}catch(e){}}
+function dShift(n){var d=new Date();d.setDate(d.getDate()-n);return dKey(d)}
+function renderDaily(){
+  var a=dLoad(),set={};a.forEach(function(k){set[k]=1});
+  var today=dKey(new Date()),got=!!set[today];
+  var cur=0,i=got?0:1;while(set[dShift(i)]){cur++;i++}
+  var run=0,best=0,prev=null;
+  a.slice().sort().forEach(function(k){var y=Math.floor(k/10000),m=Math.floor(k/100)%100-1,d=k%100;var dt=new Date(y,m,d);
+    if(prev&&Math.round((dt-prev)/864e5)===1)run++;else run=1;prev=dt;if(run>best)best=run});
+  $('dcur').textContent=cur;$('dbest').textContent=best;$('dtot').textContent=a.length;
+  var sp=$('dstreak');sp.textContent=cur+' '+tx('daily.days');sp.className='pill'+(cur?'':' off');
+  var b=$('dtake');b.textContent=tx(got?'daily.taken':'daily.take');b.className=got?'small':'primary';
+  b.onclick=function(){var l=dLoad();var j=l.indexOf(today);if(j>=0)l.splice(j,1);else l.push(today);dSave(l);renderDaily()};
+  var box=$('ddots');box.textContent='';
+  for(var n=13;n>=0;n--){var k=dShift(n),dot=document.createElement('i');if(set[k])dot.className='on';if(n===0)dot.className+=' today';box.appendChild(dot)}
+  $('dopen').onclick=function(){App.openKick('https://kick.com/')};
 }
 
 // ---------- farm ----------
@@ -1168,7 +1213,7 @@ initSettings();loadChannels();poll();
 // agir ilk cizimler (kampanya kartlari, kurulum) ilk boyamadan sonra: acilista donma olmasin
 setTimeout(function(){readDrops();refreshSetup()},60);
 var t0='farm';try{t0=localStorage.getItem('tab')||'farm'}catch(e){}
-show(['farm','drops','set'].indexOf(t0)>=0?t0:'farm');
+show(['farm','drops','daily','set'].indexOf(t0)>=0?t0:'farm');
 setInterval(poll,1500);setInterval(readDrops,5000);
 // acilis animasyonu: kisa, dokununca gecilir, arkada panel zaten hazirlanir
 (function(){var sp=$('splash');if(!sp)return;var gone=false;
