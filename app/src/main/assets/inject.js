@@ -253,6 +253,33 @@
     if (Date.now() - lu > 21600000) { localStorage.setItem('kdh_u', String(Date.now())); setTimeout(window.__kdhUser, 3000); }
   } catch (e) {}
 
+
+  // Gunluk/haftalik/sezonluk odul kutulari (yalnizca okuma; Kick'in kendi API'si, oturum cerezleri ile).
+  window.__kdhRewards = function () {
+    var tok = '';
+    try {
+      var m = document.cookie.match(/(?:^|; )session_token=([^;]*)/);
+      if (m) tok = decodeURIComponent(m[1]);
+    } catch (e) {}
+    var eps = [
+      'https://web.kick.com/api/v1/gamification/challenges',
+      'https://web.kick.com/api/v1/gamification/streak?window_size=7'
+    ];
+    function get(u, n) {
+      var hd = { 'Accept': 'application/json' };
+      if (tok && n !== 1) hd['Authorization'] = 'Bearer ' + tok;
+      return fetch(u, { credentials: 'include', headers: hd }).then(function (r) {
+        return r.text().then(function (t) { return { url: u, status: r.status, body: t.slice(0, 60000) }; });
+      }).catch(function (e) {
+        if (n >= 2) return { url: u, status: 0, error: String(e) };
+        return new Promise(function (ok) { setTimeout(ok, n === 0 ? 300 : 2000); }).then(function () { return get(u, n + 1); });
+      });
+    }
+    Promise.all(eps.map(function (u) { return get(u, 0); })).then(function (res) {
+      try { KickBridge.rewards(JSON.stringify({ at: Date.now(), results: res })); } catch (e) {}
+    });
+  };
+
   // Kick'in kendi API'sinden kampanya / ilerleme verisi (oturum cerezleri ile).
   window.__kdhDrops = function () {
     var tok = '';

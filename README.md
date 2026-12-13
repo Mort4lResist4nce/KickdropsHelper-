@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.28
+# Kick Drops Yardımcısı (Android) v3.29
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -210,3 +210,9 @@ Ayarlar ekranından "Tanılama" ve "Hata günlüğü" bölümleri kaldırıldı 
 ## v3.28 — Tanılama: adres düzeltmesi
 - Yakalanan isteklerin adresi artık yanıtın gerçek adresinden alınır (önceden bazı kayıtlarda boştu).
 - Ödül/seri yanıtları 9000 karaktere kadar kaydedilir (liste ortadan kesilmesin).
+
+## v3.29 — Günlük / haftalık / sezonluk ödül kutuları (gerçek Kick verisi)
+- **Günlük** sekmesi artık Kick'in kendi verisini gösterir (`/gamification/challenges`, `/gamification/streak`): Daily, Weekly ve sezonluk (ör. Christmas) kutular tek yerde; ilerleme çubuğu, kalan dakika, sıfırlanma / etkinlik bitiş sayacı, nadirlik oranları, seri ve yedek hakkı.
+- Kutu açılmaya hazır olunca (ilerleme eşiğe ulaştı ve durum "claimed" değil) **bildirim** (Ayarlar'dan kapatılır). Yalnızca farm/servis çalışırken; yeni hazır olanlar için bir kez.
+- Uygulama kutuyu AÇMAZ ve claim isteği göndermez; "Kick'te aç" butonu Kick'e götürür.
+- Veri alınamazsa (giriş yok vb.) önceki manuel takip kartı görünür.

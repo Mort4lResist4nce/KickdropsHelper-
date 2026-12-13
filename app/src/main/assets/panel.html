@@ -23,6 +23,15 @@ button.small{width:auto;margin:0;padding:8px 11px;font-size:13px}button:disabled
 input{width:100%;background:var(--ink);color:var(--txt);border:1px solid var(--bd2);border-radius:11px;padding:12px;font-size:15px;outline:none}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
 .stat{background:var(--ink);border-radius:12px;padding:11px}.stat span{font-size:11px;color:var(--muted)}.stat b{display:block;font-size:19px;margin-top:3px;font-variant-numeric:tabular-nums}
+.rwc{margin:12px 0}.rwh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rwh h3{margin:0;font-size:16px}.rwk{font-size:11px;font-weight:800;color:var(--green);background:var(--s2);padding:3px 9px;border-radius:20px}
+.rwb{height:9px;border-radius:6px;background:var(--s2);overflow:hidden;margin:12px 0 6px}.rwb i{display:block;height:100%;background:var(--green);border-radius:6px;transition:width .5s}
+.rwm{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);gap:8px}
+.rwr{color:var(--green);font-weight:800;margin-top:10px;font-size:14px}
+.rwo{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.rwo span{font-size:11px;padding:3px 8px;border-radius:12px;background:var(--s2);color:var(--muted);font-weight:700;border-left:3px solid var(--muted)}
+.rwo .r-uncommon{border-color:#5fbf6a}.rwo .r-rare{border-color:#4aa3ff}.rwo .r-epic{border-color:#b26bff}.rwo .r-legendary{border-color:#ffb02e}.rwo .r-mythic{border-color:#ff5fa8}
+.rwimg{width:54px;height:54px;border-radius:10px;object-fit:cover;margin-right:10px;background:var(--s2)}
+.rwcells{display:flex;gap:6px;margin-top:10px}.rwcells span{flex:1;text-align:center;font-size:12px;font-weight:800;padding:6px 0;border-radius:10px;background:var(--s2);color:var(--muted)}.rwcells span.c{background:var(--green);color:var(--onacc)}
 .dstats{display:flex;gap:8px;margin-top:14px}.dstats div{flex:1;background:var(--s2);border-radius:12px;padding:10px 6px;text-align:center}
 .dstats b{display:block;font-size:22px;color:var(--green)}.dstats span{font-size:11px;color:var(--muted);font-weight:700}
 .ddots{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}.ddots i{width:calc((100% - 65px)/14);min-width:16px;aspect-ratio:1;border-radius:50%;background:var(--s2);border:1px solid var(--line)}
@@ -242,7 +251,9 @@ html[data-theme=light] .card{box-shadow:0 1px 2px rgba(20,32,26,.06)}
 
 <!-- ============ GUNLUK ============ -->
 <section id="tab-daily" hidden>
-  <div class="card">
+  <div id="rwbox"><div class="card"><p class="note" style="margin:0" data-i18n="rw.loading"></p></div></div>
+  <p class="note" id="rwnote" data-i18n="rw.note"></p>
+  <div class="card" id="dmanual">
     <div class="row"><h2 data-i18n="daily.title"></h2><span id="dstreak" class="pill off">0</span></div>
     <button id="dtake" class="primary" style="margin-top:12px;width:100%"></button>
     <div class="dstats">
@@ -274,6 +285,7 @@ html[data-theme=light] .card{box-shadow:0 1px 2px rgba(20,32,26,.06)}
     <div class="srow"><span data-i18n="gen.theme"></span>
       <div class="seg" data-k="theme" data-d="dark"><button data-v="dark" data-i18n="theme.dark"></button><button data-v="black" data-i18n="theme.black"></button><button data-v="light" data-i18n="theme.light"></button></div></div>
     <label class="sw" style="border-top:0"><span data-i18n="gen.badgeAlerts"></span><input type="checkbox" id="s-bw" onchange="App.setPref('badgeAlerts',this.checked?'1':'0')"></label>
+    <label class="sw" style="border-top:0"><span data-i18n="gen.rewardAlerts"></span><input type="checkbox" id="s-rw" onchange="App.setPref('rewardAlerts',this.checked?'1':'0')"></label>
     <label class="sw" style="border-top:0"><span data-i18n="gen.notify"></span><input type="checkbox" id="s-notif" onchange="App.setPref('notifySwitch',this.checked?'1':'0')"></label>
     <label class="sw"><span data-i18n="gen.sound"></span><input type="checkbox" id="s-snd" onchange="App.setPref('sound',this.checked?'1':'0');snd.on=this.checked;if(snd.on)snd.play('ok')"></label>
     <div class="srow"><span data-i18n="gen.offline"></span>
@@ -399,10 +411,96 @@ function show(t){
   var sec=$('tab-'+t);sec.classList.remove('enter');void sec.offsetWidth;sec.classList.add('enter');
   setTimeout(function(){sec.classList.remove('enter')},900);
   if(t==='drops'||t==='farm'){var at=App.getDropsAt();if(!at)refreshDrops();else readDrops(true)}
-  if(t==='daily')renderDaily();
+  if(t==='daily'){renderDaily();try{App.refreshRewards()}catch(e){}rwTick=0;readRewards();renderRewards()}
   if(t==='set'){readNet();readLog();refreshSetup()}
 }
 
+
+
+// ---------- odul kutulari (Kick verisi; yalnizca okuma) ----------
+var rwData=null,rwAt=0,rwTick=0;
+function rwParse(){
+  var out={list:null,streak:null};
+  if(!rwData)return out;
+  (rwData.results||[]).forEach(function(r){
+    if(r.status!==200)return;var j;try{j=JSON.parse(r.body)}catch(e){return}
+    if(/gamification\/challenges/.test(r.url)&&Array.isArray(j.data))out.list=j.data;
+    if(/gamification\/streak/.test(r.url)&&j.data)out.streak=j.data;
+  });
+  return out;
+}
+function rwReady(o){var c=o.condition||{};return c.threshold>0&&c.progress>=c.threshold&&o.status!=='claimed'}
+function rwKind(o){return o.active_period?'season':(o.recurrence==='weekly'?'weekly':'daily')}
+function renderRewards(){
+  var box=$('rwbox');if(!box)return;
+  var d=rwParse();
+  var man=$('dmanual');
+  if(!d.list){
+    box.textContent='';var c=el('div','card');c.appendChild(el('p','note',tx(rwAt?'rw.nodata':'rw.loading')));c.firstChild.style.margin='0';box.appendChild(c);
+    if(man)man.hidden=false;return;
+  }
+  if(man)man.hidden=true;
+  box.textContent='';
+  var now=Date.now();
+  if(d.streak){
+    var sc=el('div','card rwc');var h=el('div','rwh');h.appendChild(el('h3',null,'🔥 '+tx('daily.streak')));h.appendChild(el('span','pill',(d.streak.current_streak||0)+' '+tx('daily.days')));sc.appendChild(h);
+    var cells=(d.streak.window&&d.streak.window.cells)||[];
+    if(cells.length){var cw=el('div','rwcells');cells.forEach(function(x){cw.appendChild(el('span',x.status==='claimed'?'c':'',String(x.streak_number)))});sc.appendChild(cw)}
+    var rc=d.streak.recharge;if(rc&&typeof rc.balance==='number')sc.appendChild(el('div','note',tx('rw.recharge',[rc.balance])));
+    box.appendChild(sc);
+  }
+  var order={daily:0,weekly:1,season:2};
+  d.list.slice().sort(function(a,b){return order[rwKind(a)]-order[rwKind(b)]}).forEach(function(o){
+    var kind=rwKind(o),cd=o.condition||{},prog=cd.progress||0,thr=cd.threshold||0;
+    var c=el('div','card rwc');
+    var h=el('div','rwh');h.appendChild(el('h3',null,o.name||'Reward'));h.appendChild(el('span','rwk',tx('rw.kind.'+kind)));c.appendChild(h);
+    var ready=rwReady(o),claimed=o.status==='claimed';
+    if(claimed){
+      var row=el('div','row');row.style.marginTop='10px';
+      var w=o.winner||{};var u=w.thumbnail_url||w.card_url||'';
+      if(u&&!/placeholder/.test(u)){var im=document.createElement('img');im.className='rwimg';im.src=u;im.alt='';row.appendChild(im)}
+      row.appendChild(el('div','rwr',tx('rw.claimed')));c.appendChild(row);
+    }else{
+      var pct=thr>0?Math.min(100,Math.round(prog/thr*100)):0;
+      var bar=el('div','rwb');var i=el('i');i.style.width=pct+'%';bar.appendChild(i);c.appendChild(bar);
+      var m=el('div','rwm');m.appendChild(el('span',null,tx('time.m',[prog])+' / '+tx('time.m',[thr])));
+      m.appendChild(el('span',null,ready?'':tx('cr.left',[fmtLeft(Math.max(0,thr-prog))])));c.appendChild(m);
+      if(ready){
+        c.appendChild(el('div','rwr',tx('rw.ready')));
+        var b=el('button','primary small',tx('rw.open'));b.style.marginTop='8px';b.style.width='100%';
+        b.onclick=function(){App.openKick('https://kick.com/')};c.appendChild(b);
+      }
+    }
+    var w2=o.window||{},ap=o.active_period||{};
+    var endMs=Date.parse(w2.ends_at||'');
+    if(endMs>now)c.appendChild(el('div','note',tx('rw.resets',[fmtLeft((endMs-now)/60000)])));
+    var apEnd=Date.parse(ap.ends_at||'');
+    if(apEnd>now)c.appendChild(el('div','note',tx('rw.ends',[fmtLeft((apEnd-now)/60000)])));
+    var dt=Array.isArray(o.drop_table)?o.drop_table:[],sum=0;dt.forEach(function(x){sum+=x.weighting||0});
+    if(sum>0){
+      var of=el('div','rwo');
+      dt.slice().sort(function(a,b){return (b.weighting||0)-(a.weighting||0)}).forEach(function(x){
+        var p=x.weighting/sum*100;var ps=p>=10?String(Math.round(p)):(p>=1?p.toFixed(1):(p>=0.01?p.toFixed(2):p.toFixed(4)));
+        of.appendChild(el('span','r-'+x.rarity,tx('rar.'+x.rarity)+' '+ps.replace(/\.?0+$/,'')+'%'));
+      });
+      c.appendChild(of);
+    }
+    box.appendChild(c);
+  });
+}
+function readRewards(){
+  var at=0;try{at=App.getRewardsAt()}catch(e){}
+  if(!at||at===rwAt)return;
+  var raw='';try{raw=App.getRewards()}catch(e){}
+  if(!raw)return;rwAt=at;
+  try{rwData=JSON.parse(raw)}catch(e){rwData=null}
+  renderRewards();
+}
+setInterval(function(){
+  if($('tab-daily').hidden||document.hidden)return;
+  readRewards();
+  if(++rwTick%20===0){try{App.refreshRewards()}catch(e){}}else if(rwTick%5===0)renderRewards();
+},3000);
 
 // ---------- gunluk odul (elle isaretleme; Kick verisi degil, otomatik alma yok) ----------
 function dKey(d){return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
@@ -1209,6 +1307,7 @@ function initSettings(){
   applyStatic();
   $('s-notif').checked=App.getPref('notifySwitch','1')==='1';
   $('s-bw').checked=App.getPref('badgeAlerts','1')==='1';
+  $('s-rw').checked=App.getPref('rewardAlerts','1')==='1';
   dsort=App.getPref('dropSort','smart');$('dsort').value=dsort;
   $('s-snd').checked=snd.on;
   [].forEach.call(document.querySelectorAll('.seg[data-k]'),function(g){

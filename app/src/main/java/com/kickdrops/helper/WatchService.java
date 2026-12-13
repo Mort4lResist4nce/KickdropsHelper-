@@ -247,6 +247,7 @@ public class WatchService extends Service {
                 lastDrops = now;
                 dropsRetry = false;
                 kw.fetchDrops();
+                kw.fetchRewards();
             }
 
             // Sistem kilitleri dusmusse (OEM guc yonetimi) yeniden al.
@@ -530,6 +531,63 @@ public class WatchService extends Service {
         }
     }
 
+    private long rwAt = -1;
+
+    /** Odul kutusu (gunluk/haftalik/sezonluk) acilmaya hazir olunca bir kez bildirim. Kutuyu uygulama ACMAZ. */
+    private void checkRewardEvents() {
+        try {
+            KickWeb kw = KickWeb.get(this);
+            if (kw.rewardsAt == rwAt) return;
+            rwAt = kw.rewardsAt;
+            if (!Store.flag(this, "rewardAlerts", true)) return;
+            JSONArray rs = new JSONObject(kw.rewardsJson).optJSONArray("results");
+            if (rs == null) return;
+            String seen = Store.pref(this, "rwSeen", "");
+            boolean first = Store.pref(this, "rwInit", "").isEmpty();
+            for (int i = 0; i < rs.length(); i++) {
+                JSONObject r = rs.getJSONObject(i);
+                if (!r.optString("url").contains("/gamification/challenges") || r.optInt("status") != 200) continue;
+                JSONArray ds = new JSONObject(r.optString("body")).optJSONArray("data");
+                if (ds == null) continue;
+                for (int j = 0; j < ds.length(); j++) {
+                    JSONObject o = ds.getJSONObject(j);
+                    JSONObject cond = o.optJSONObject("condition");
+                    double prog = cond == null ? 0 : cond.optDouble("progress", 0);
+                    double thr = cond == null ? 0 : cond.optDouble("threshold", 0);
+                    String st = o.optString("status");
+                    boolean ready = thr > 0 && prog >= thr && !"claimed".equals(st);
+                    if (!ready) continue;
+                    JSONObject w = o.optJSONObject("window");
+                    String key = o.optString("id") + "|" + (w == null ? "" : w.optString("starts_at"));
+                    if (seen.contains(key)) continue;
+                    seen = seen.isEmpty() ? key : seen + "," + key;
+                    String[] parts = seen.split(",");
+                    if (parts.length > 24) {
+                        StringBuilder sb = new StringBuilder();
+                        for (int k = parts.length - 12; k < parts.length; k++) sb.append(sb.length() > 0 ? "," : "").append(parts[k]);
+                        seen = sb.toString();
+                    }
+                    Store.setPref(this, "rwSeen", seen);
+                    // ilk acilista zaten hazir olanlar icin degil, sonradan hazir olanlar icin bildir
+                    if (first) continue;
+                    String text = L.t(this, "alert.rewardBody", o.optString("name", "Reward"));
+                    Notification n = new Notification.Builder(this, CH_ALERT)
+                            .setSmallIcon(R.drawable.ic_stat)
+                            .setContentTitle(L.t(this, "alert.rewardTitle"))
+                            .setContentText(text)
+                            .setStyle(new Notification.BigTextStyle().bigText(text))
+                            .setAutoCancel(true)
+                            .setContentIntent(openIntent())
+                            .build();
+                    getSystemService(NotificationManager.class).notify(evId++, n);
+                    if (evId > 60) evId = 10;
+                }
+            }
+            Store.setPref(this, "rwInit", "1");
+        } catch (Exception ignored) {
+        }
+    }
+
     private long nbAt = -1;
     private String nbText = "";
 
@@ -586,6 +644,7 @@ public class WatchService extends Service {
 
     private void updateNotif() {
         checkBadgeEvents();
+        checkRewardEvents();
         String text = L.t(this, "notif.text",
                 State.progressing ? L.t(this, "msg.playing") : L.fromJson(this, State.msg),
                 fmt(State.verifiedMs), State.h > 0 ? " · " + State.h + "p" : "");

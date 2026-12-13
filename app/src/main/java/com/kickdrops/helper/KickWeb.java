@@ -47,6 +47,8 @@ public final class KickWeb {
     private String pendingJs;
     volatile String dropsJson = "";
     volatile long dropsAt;
+    volatile String rewardsJson = "";
+    volatile long rewardsAt;
     private String streamUrl = "";
 
     // yayin bulucu
@@ -355,6 +357,11 @@ public final class KickWeb {
         runOnKick("window.__kdhDrops&&window.__kdhDrops()");
     }
 
+    /** Gunluk/haftalik/sezonluk odul kutularini Kick'ten ister (yalnizca okuma). */
+    void fetchRewards() {
+        runOnKick("window.__kdhRewards&&window.__kdhRewards()");
+    }
+
     /** Giris yapan hesabin kullanici adi/e-postasini Kick'ten ister (yalnizca ekranda gostermek icin). */
     void fetchUser() {
         runOnKick("window.__kdhUser&&window.__kdhUser()");
@@ -508,6 +515,15 @@ public final class KickWeb {
             if (json != null && !json.contains("\"status\":200") && !dropsJson.isEmpty()) return;
             dropsJson = json;
             dropsAt = System.currentTimeMillis();
+        }
+
+        @JavascriptInterface
+        public void rewards(String json) {
+            if (!trusted() || json == null) return;
+            // Gecici ag hatasi: elde iyi veri varsa onu silme.
+            if (!json.contains("\"status\":200") && !rewardsJson.isEmpty()) return;
+            rewardsJson = json;
+            rewardsAt = System.currentTimeMillis();
         }
 
         @JavascriptInterface

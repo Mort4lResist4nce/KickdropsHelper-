@@ -314,6 +314,21 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void refreshRewards() {
+            runOnUiThread(() -> kw.fetchRewards());
+        }
+
+        @JavascriptInterface
+        public String getRewards() {
+            return kw.rewardsJson;
+        }
+
+        @JavascriptInterface
+        public long getRewardsAt() {
+            return kw.rewardsAt;
+        }
+
+        @JavascriptInterface
         public String getDrops() {
             return kw.dropsJson;
         }
