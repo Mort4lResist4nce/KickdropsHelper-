@@ -48,6 +48,10 @@ k('rw.manual', 'Manuel takip', 'Manual tracker', 'Manual izləmə', 'Ручно�
 k('alert.rewardTitle', 'Ödül kutusu hazır', 'Reward case ready', 'Mükafat qutusu hazırdır', 'Кейс с наградой готов', 'Cofre de recompensa listo', 'Belohnungskiste bereit', 'صندوق المكافأة جاهز')
 k('alert.rewardBody', "{0} açılmaya hazır. Kick'te kendin aç.", '{0} is ready to open. Open it on Kick yourself.', "{0} açılmağa hazırdır. Kick-də özün aç.", '{0} готов к открытию. Откройте его на Kick сами.', '{0} está lista para abrir. Ábrela tú en Kick.', '{0} ist bereit. Öffne sie selbst auf Kick.', '{0} جاهز للفتح. افتحه بنفسك على Kick.')
 k('gen.rewardAlerts', 'Ödül kutusu hazır bildirimi', 'Reward case ready alert', 'Mükafat qutusu hazır bildirişi', 'Уведомление о готовом кейсе', 'Aviso de cofre listo', 'Hinweis: Kiste bereit', 'تنبيه جاهزية الصندوق')
+k('lvl.title', 'Seviye {0}', 'Level {0}', 'Səviyyə {0}', 'Уровень {0}', 'Nivel {0}', 'Level {0}', 'المستوى {0}')
+k('lvl.xp', '{0} / {1} XP', '{0} / {1} XP', '{0} / {1} XP', '{0} / {1} XP', '{0} / {1} XP', '{0} / {1} XP', '{0} / {1} XP')
+k('lvl.next', 'Seviye {0} için {1} XP kaldı', '{1} XP to level {0}', 'Səviyyə {0} üçün {1} XP qalıb', 'До уровня {0} осталось {1} XP', '{1} XP para el nivel {0}', 'Noch {1} XP bis Level {0}', '{1} XP متبقية للمستوى {0}')
+k('lvl.total', 'Toplam {0} XP', 'Total {0} XP', 'Cəmi {0} XP', 'Всего {0} XP', 'Total {0} XP', 'Gesamt {0} XP', 'المجموع {0} XP')
 k('nav.set', 'Ayarlar', 'Settings', 'Ayarlar', 'Настройки', 'Ajustes', 'Einstellungen', 'الإعدادات')
 
 # ---------- ortak butonlar ----------

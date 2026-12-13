@@ -201,7 +201,8 @@
     } catch (e) {}
     var eps = [
       'https://web.kick.com/api/v1/gamification/challenges',
-      'https://web.kick.com/api/v1/gamification/streak?window_size=7'
+      'https://web.kick.com/api/v1/gamification/streak?window_size=7',
+      'https://web.kick.com/api/v1/gamification/user/level'
     ];
     function get(u, n) {
       var hd = { 'Accept': 'application/json' };

@@ -31,6 +31,7 @@ input{width:100%;background:var(--ink);color:var(--txt);border:1px solid var(--b
 .rwo{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.rwo span{font-size:11px;padding:3px 8px;border-radius:12px;background:var(--s2);color:var(--muted);font-weight:700;border-left:3px solid var(--muted)}
 .rwo .r-uncommon{border-color:#5fbf6a}.rwo .r-rare{border-color:#4aa3ff}.rwo .r-epic{border-color:#b26bff}.rwo .r-legendary{border-color:#ffb02e}.rwo .r-mythic{border-color:#ff5fa8}
 .rwtop{display:flex;gap:12px;align-items:center}.rwmain{flex:1;min-width:0}.rwchest{width:42%;max-width:150px;border-radius:12px;background:#000;object-fit:contain;flex:none}
+.lvl .rwtop{gap:14px}.lvl h3{margin:0 0 4px;font-size:18px}.lvl .note{margin:2px 0;font-size:12px}.lvlnx{width:46px;height:46px;object-fit:contain;opacity:.55;filter:grayscale(.6);flex:none}
 .rwimg{width:54px;height:54px;border-radius:10px;object-fit:cover;margin-right:10px;background:var(--s2)}
 .rwcells{display:flex;gap:6px;margin-top:10px}.rwcells span{flex:1;text-align:center;font-size:12px;font-weight:800;padding:6px 0;border-radius:10px;background:var(--s2);color:var(--muted)}.rwcells span.c{background:var(--green);color:var(--onacc)}
 .dstats{display:flex;gap:8px;margin-top:14px}.dstats div{flex:1;background:var(--s2);border-radius:12px;padding:10px 6px;text-align:center}
@@ -418,12 +419,13 @@ function show(t){
 // ---------- odul kutulari (Kick verisi; yalnizca okuma) ----------
 var rwData=null,rwAt=0,rwTick=0;
 function rwParse(){
-  var out={list:null,streak:null};
+  var out={list:null,streak:null,level:null};
   if(!rwData)return out;
   (rwData.results||[]).forEach(function(r){
     if(r.status!==200)return;var j;try{j=JSON.parse(r.body)}catch(e){return}
     if(/gamification\/challenges/.test(r.url)&&Array.isArray(j.data))out.list=j.data;
     if(/gamification\/streak/.test(r.url)&&j.data)out.streak=j.data;
+    if(/gamification\/user\/level/.test(r.url)&&j.data&&typeof j.data.level==='number')out.level=j.data;
   });
   return out;
 }
@@ -440,6 +442,20 @@ function renderRewards(){
   if(man)man.hidden=true;
   box.textContent='';
   var now=Date.now();
+  if(d.level){
+    var L=d.level,span=(L.progress_xp||0)+(L.xp_to_next_level||0),pc=span>0?Math.round((L.progress_xp||0)/span*100):0;
+    var nb=null;(d.list||[]).forEach(function(o){var wt=o.winner&&o.winner.watch_time,b=wt&&wt.next_level_badge;if(b&&b.metadata&&b.metadata.level===L.level+1)nb=b});
+    var lc=el('div','card rwc lvl'),lr=el('div','rwtop');
+    var th=document.createElement('img');th.alt='';th.src=(L.badge&&(L.badge.image_url||L.badge.animated_image_url))||'';
+    lr.appendChild(makeRing(th,{pct:pc},'lvl'));
+    var lm=el('div','rwmain');lm.appendChild(el('h3',null,tx('lvl.title',[L.level])));
+    lm.appendChild(el('div','note',tx('lvl.xp',[(L.progress_xp||0).toLocaleString(),span.toLocaleString()])));
+    lm.appendChild(el('div','note',tx('lvl.next',[L.level+1,(L.xp_to_next_level||0).toLocaleString()])));
+    if(L.total_xp)lm.appendChild(el('div','note',tx('lvl.total',[L.total_xp.toLocaleString()])));
+    lr.appendChild(lm);
+    if(nb){var ni=document.createElement('img');ni.className='lvlnx';ni.alt='';ni.src=nb.image_url||nb.animated_image_url||'';lr.appendChild(ni)}
+    lc.appendChild(lr);box.appendChild(lc);
+  }
   if(d.streak){
     var sc=el('div','card rwc');var h=el('div','rwh');h.appendChild(el('h3',null,'🔥 '+tx('daily.streak')));h.appendChild(el('span','pill',(d.streak.current_streak||0)+' '+tx('daily.days')));sc.appendChild(h);
     var cells=(d.streak.window&&d.streak.window.cells)||[];
