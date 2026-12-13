@@ -144,6 +144,16 @@ select#s-lang{display:block;width:100%;margin-top:8px;padding:10px 8px;font-size
 .enter>.card:nth-child(3),.enter #camps>.card:nth-child(3),.enter #fcamps>.citem:nth-child(3){animation-delay:.1s}
 .enter>.card:nth-child(4),.enter #camps>.card:nth-child(4),.enter #fcamps>.citem:nth-child(4){animation-delay:.15s}
 .enter>.card:nth-child(n+5),.enter #camps>.card:nth-child(n+5),.enter #fcamps>.citem:nth-child(n+5){animation-delay:.2s}
+.enter #rwbox>.card{animation:fadeUp .46s cubic-bezier(.22,1,.36,1) both}
+.enter #rwbox>.card:nth-child(2){animation-delay:.06s}.enter #rwbox>.card:nth-child(3){animation-delay:.12s}.enter #rwbox>.card:nth-child(n+4){animation-delay:.18s}
+@keyframes rwFill{from{width:0}}@keyframes rwFloat{50%{transform:translateY(-3px)}}
+@keyframes rwPulse{0%,100%{box-shadow:0 0 6px color-mix(in srgb,var(--green) 30%,transparent)}50%{box-shadow:0 0 20px color-mix(in srgb,var(--green) 70%,transparent)}}
+.rwb i{animation:rwFill .9s cubic-bezier(.22,1,.36,1) both}
+.rwchest{animation:rwFloat 4.5s ease-in-out infinite}
+.rwc.rdy .rwchest{animation:rwFloat 4.5s ease-in-out infinite,rwPulse 2s ease-in-out infinite}
+.note.empty{text-align:center;padding:22px 12px}.note.empty::before{content:"\1F4ED";display:block;font-size:30px;margin-bottom:8px;opacity:.7}
+button:active{transform:scale(.97)}button{transition:transform .12s}
+@media (prefers-reduced-motion:reduce){.enter #rwbox>.card,.rwb i,.rwchest,.rwc.rdy .rwchest{animation:none}}
 @media (prefers-reduced-motion:reduce){.live .av.on::after,.sh,.sh>div,.sh.out,.sh.out>div,.enter,.enter>.card,.enter #camps>.card,.enter #fcamps>.citem{animation:none}.sh .big .pg{transition:none}}
 
 /* v3.19: acilis animasyonu */
@@ -440,7 +450,7 @@ function renderRewards(){
   var order={daily:0,weekly:1,season:2};
   d.list.slice().sort(function(a,b){return order[rwKind(a)]-order[rwKind(b)]}).forEach(function(o){
     var kind=rwKind(o),cd=o.condition||{},prog=cd.progress||0,thr=cd.threshold||0;
-    var c=el('div','card rwc');
+    var c=el('div','card rwc'+(rwReady(o)?' rdy':''));
     var top=el('div','rwtop'),mc=el('div','rwmain');
     var im0=document.createElement('img');im0.className='rwchest';im0.alt='';im0.src='chest_'+kind+'.jpg';top.appendChild(im0);top.appendChild(mc);c.appendChild(top);
     var h=el('div','rwh');h.appendChild(el('h3',null,o.name||'Reward'));h.appendChild(el('span','rwk',tx('rw.kind.'+kind)));mc.appendChild(h);
@@ -612,7 +622,7 @@ function renderList(){
   if(key===lastListKey)return; lastListKey=key;
   $('qcount').textContent=channels.length;
   var l=$('list');l.textContent='';
-  if(!channels.length){l.appendChild(el('div','note',tx('queue.empty')));return}
+  if(!channels.length){l.appendChild(el('div','note empty',tx('queue.empty')));return}
   channels.forEach(function(c,i){
     var d=el('div','ch');
     if(channels.length>1){
@@ -1106,7 +1116,7 @@ function renderDrops(){
   var list=b.camps.filter(function(m){return (filt==='all'||cls(m)===filt)&&matchQ(m,q)});
   sortBy(list,dsort);
   if(!list.length){
-    box.appendChild(el('div','note',b.camps.length?tx('list.empty'):(b.hiddenCamps?tx('drops.noEmote'):tx('drops.unreadable'))));return;
+    box.appendChild(el('div','note empty',b.camps.length?tx('list.empty'):(b.hiddenCamps?tx('drops.noEmote'):tx('drops.unreadable'))));return;
   }
   list.forEach(function(m){box.appendChild(campCard(m,true))});
 }
@@ -1117,7 +1127,7 @@ function renderFarm(){
   var list=b.camps.filter(function(m){return cls(m)==='active'&&started(m)});
   sortCamps(list);
   if(!list.length){
-    box.appendChild(el('div','note',b.camps.length?tx('farm.none'):(b.hiddenCamps?tx('drops.noEmote'):tx('farm.unreadable')+(b.errs.length?': '+b.errs.join('; '):tx('farm.checkLogin')))));return;
+    box.appendChild(el('div','note empty',b.camps.length?tx('farm.none'):(b.hiddenCamps?tx('drops.noEmote'):tx('farm.unreadable')+(b.errs.length?': '+b.errs.join('; '):tx('farm.checkLogin')))));return;
   }
   list.forEach(function(m){box.appendChild(campCard(m,false))});
 }

@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.32
+# Kick Drops Yardımcısı (Android) v3.33
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -227,3 +227,8 @@ Ayarlar ekranından "Tanılama" ve "Hata günlüğü" bölümleri kaldırıldı 
 ## v3.32 — Bugfix: Günlük sekmesinde donma riski
 - Ödül verisi isteği, Kick sayfası açık değilken ve veri tazeyken (30 dk) tüm kick.com'u yeniden yüklemez; panel donmaz.
 - Günlük sekmesi kartları artık yalnızca veri değişince / dakikada bir yeniden çizilir (dokunma kaçırmaz).
+
+## v3.33 — Cilalar
+- Günlük sekmesi kartları sırayla belirir, ilerleme çubukları soldan dolar, kutu resimleri hafifçe süzülür; açılmaya hazır kutu nabız gibi parlar.
+- Boş durum ekranları (kuyruk, Farm, Drops) ortalanmış ve ikonlu.
+- Düğmelere basınca hafif küçülme geri bildirimi. "Hareketi azalt" ayarında animasyonlar kapanır.
