@@ -37,17 +37,17 @@
         var l = new URL(String(u), location.href); return /(^|\.)kick\.com$/i.test(l.hostname) && !/(\/_next\/static\/|\.(js|css|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|m3u8|ts|mp4|map)(\?|$))/i.test(l.pathname); } catch (e) { return false; }
     } };
     var nlog = function (u, st, m, body) {
-      try { KickBridge.netlog(JSON.stringify({ u: String(u).slice(0, 300), s: st, m: m || 'GET', b: (body || '').slice(0, 2200), t: Date.now() })); } catch (e) {}
+      try { KickBridge.netlog(JSON.stringify({ u: String(u).slice(0, 300), s: st, m: m || 'GET', b: (body || '').slice(0, /"recurrence"|"current_streak"|"drop_table"/.test(body || '') ? 9000 : 2200), t: Date.now() })); } catch (e) {}
     };
     var _f = window.fetch;
     if (_f) {
       window.fetch = function () {
         var a = arguments, u = '';
-        try { u = (typeof a[0] === 'string') ? a[0] : ((a[0] && a[0].url) || ''); } catch (e) {}
+        try { u = (typeof a[0] === 'string') ? a[0] : ((a[0] && a[0].url) || String(a[0] || '')); } catch (e) {}
         var p = _f.apply(this, a);
         if (RX.test(u)) {
           p.then(function (r) {
-            r.clone().text().then(function (t) { nlog(u, r.status, (a[1] && a[1].method) || 'GET', t); }).catch(function () { nlog(u, r.status, 'GET', ''); });
+            var ru = r.url || u; r.clone().text().then(function (t) { nlog(ru, r.status, (a[1] && a[1].method) || 'GET', t); }).catch(function () { nlog(ru, r.status, 'GET', ''); });
           }).catch(function () {});
         }
         return p;
@@ -61,7 +61,7 @@
         try {
           if (RX.test(String(x.__u))) {
             var t = (x.responseType === '' || x.responseType === 'text') ? x.responseText : '';
-            nlog(x.__u, x.status, x.__m, t);
+            nlog(x.responseURL || x.__u, x.status, x.__m, t);
           }
         } catch (e) {}
       });

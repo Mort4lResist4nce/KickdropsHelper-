@@ -527,7 +527,7 @@ public final class KickWeb {
 
         @JavascriptInterface
         public void netlog(String json) {
-            if (trusted() && json != null && json.length() < 4000) addNet(json);
+            if (trusted() && json != null && json.length() < 14000) addNet(json);
         }
     }
 
