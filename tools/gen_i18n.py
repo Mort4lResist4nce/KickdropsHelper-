@@ -144,10 +144,6 @@ k('finder.live', 'Canlı', 'Live', 'Canlı', 'В эфире', 'En directo', 'Liv
 k('finder.unverified', 'Canlı durumu doğrulanamadı', 'Live status not verified', 'Canlı statusu təsdiqlənmədi', 'Статус эфира не проверен', 'Estado en directo sin verificar', 'Live-Status nicht geprüft', 'لم يتم التحقق من حالة البث')
 k('finder.added', '✓ Eklendi', '✓ Added', '✓ Əlavə edildi', '✓ Добавлено', '✓ Añadido', '✓ Hinzugefügt', '✓ تمت الإضافة')
 k('finder.add', '＋ Ekle', '＋ Add', '＋ Əlavə et', '＋ Добавить', '＋ Añadir', '＋ Hinzufügen', '＋ إضافة')
-k('raw.summary', 'Ham yanıt (doğrulama için)', 'Raw response (for verification)', 'Xam cavab (yoxlama üçün)', 'Сырой ответ (для проверки)', 'Respuesta sin procesar (para verificar)', 'Rohantwort (zur Überprüfung)', 'الاستجابة الخام (للتحقق)')
-k('btn.copyRaw', 'Ham yanıtı kopyala', 'Copy raw response', 'Xam cavabı kopyala', 'Копировать сырой ответ', 'Copiar respuesta sin procesar', 'Rohantwort kopieren', 'نسخ الاستجابة الخام')
-k('raw.sample', 'Örnek ödül alanları:', 'Sample reward fields:', 'Nümunə mükafat sahələri:', 'Примеры полей наград:', 'Campos de recompensa de ejemplo:', 'Beispiel-Belohnungsfelder:', 'أمثلة على حقول المكافآت:')
-k('raw.hidden', 'Gizlenen (Emote/Badge olarak tanınmayan) ödüller:', 'Hidden rewards (not recognised as Emote/Badge):', 'Gizlədilən (Emote/Badge kimi tanınmayan) mükafatlar:', 'Скрытые награды (не распознаны как Emote/Badge):', 'Recompensas ocultas (no reconocidas como Emote/Badge):', 'Ausgeblendete Belohnungen (nicht als Emote/Badge erkannt):', 'مكافآت مخفية (لم تُعرَّف كـ Emote/Badge):')
 k('drops.note', "Veriler Kick'in kendi sunucusundan, senin oturumunla çekilir; tahmin gösterilmez. Farm çalışırken 5 dakikada bir otomatik yenilenir.",
   "Data is fetched from Kick's own servers with your session; no estimates are shown. It refreshes automatically every 5 minutes while Farm is running.",
   "Məlumatlar Kick-in öz serverindən sənin sessiyanla çəkilir; təxmin göstərilmir. Farm işləyərkən 5 dəqiqədən bir avtomatik yenilənir.",

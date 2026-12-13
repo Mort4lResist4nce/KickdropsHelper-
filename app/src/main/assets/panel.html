@@ -157,10 +157,9 @@ select#s-lang{display:block;width:100%;margin-top:8px;padding:10px 8px;font-size
 .enter #rwbox>.card{animation:fadeUp .46s cubic-bezier(.22,1,.36,1) both}
 .enter #rwbox>.card:nth-child(2){animation-delay:.06s}.enter #rwbox>.card:nth-child(3){animation-delay:.12s}.enter #rwbox>.card:nth-child(n+4){animation-delay:.18s}
 @keyframes rwFill{from{width:0}}@keyframes rwFloat{50%{transform:translateY(-3px)}}
-@keyframes rwPulse{0%,100%{box-shadow:0 0 6px color-mix(in srgb,var(--green) 30%,transparent)}50%{box-shadow:0 0 20px color-mix(in srgb,var(--green) 70%,transparent)}}
+.rwtop{position:relative}.rwc.rdy .rwchest{box-shadow:0 0 18px var(--green)}
 .rwb i{animation:rwFill .9s cubic-bezier(.22,1,.36,1) both}
 .rwchest{animation:rwFloat 4.5s ease-in-out infinite}
-.rwc.rdy .rwchest{animation:rwFloat 4.5s ease-in-out infinite,rwPulse 2s ease-in-out infinite}
 .note.empty{text-align:center;padding:22px 12px}.note.empty::before{content:"\1F4ED";display:block;font-size:30px;margin-bottom:8px;opacity:.7}
 button:active{transform:scale(.97)}button{transition:transform .12s}
 @media (prefers-reduced-motion:reduce){.enter #rwbox>.card,.rwb i,.rwchest,.rwc.rdy .rwchest{animation:none}}
@@ -267,10 +266,6 @@ html[data-theme=light] .card{box-shadow:0 1px 2px rgba(20,32,26,.06)}
   </div>
   <div id="camps"></div>
   <div id="coll" class="card" hidden></div>
-  <details class="card" style="margin-top:12px"><summary data-i18n="raw.summary"></summary>
-    <button class="secondary small" style="margin-top:10px" onclick="App.copy(App.getDrops())" data-i18n="btn.copyRaw"></button>
-    <pre id="raw">—</pre>
-  </details>
   <p class="note" data-i18n="drops.note"></p>
 </section>
 
@@ -1192,9 +1187,6 @@ function readDrops(force){
   lastB=build(lastData);
   checkDone();
   setDatPill();
-  var hb=lastB.hidden;
-  var sm=[];(lastData.results||[]).forEach(function(r){try{var cs=[];findCamps(JSON.parse(r.body),cs);var c0=cs.filter(function(c){return c.rewards&&c.rewards.length})[0];if(c0)sm.push(JSON.stringify(c0.rewards[0]).slice(0,600))}catch(e){}});
-  $('raw').textContent=(sm.length?(tx('raw.sample')+'\n'+sm.join('\n')+'\n\n'):'')+(hb.length?(tx('raw.hidden')+'\n- '+hb.join('\n- ')+'\n\n'):'')+JSON.stringify((lastData.results||[]).map(function(r){return {url:r.url,status:r.status,body:(r.body||r.error||'').slice(0,3000)}}),null,1);
   renderDrops();renderFarm();renderLive();renderList();
 }
 
