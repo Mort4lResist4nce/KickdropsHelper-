@@ -247,7 +247,7 @@ public class WatchService extends Service {
                 lastDrops = now;
                 dropsRetry = false;
                 kw.fetchDrops();
-                if (Store.flag(this, "rewardAlerts", true)) kw.fetchRewards();
+                if (Store.flag(WatchService.this, "rewardAlerts", true)) kw.fetchRewards();
             }
 
             // Sistem kilitleri dusmusse (OEM guc yonetimi) yeniden al.
