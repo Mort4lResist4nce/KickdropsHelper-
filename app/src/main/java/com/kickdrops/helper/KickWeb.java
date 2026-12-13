@@ -60,7 +60,6 @@ public final class KickWeb {
     volatile long streamsAt;
 
     // tanilama: ilgili ag isteklerinin halka tamponu
-    private final ArrayDeque<String> net = new ArrayDeque<>();
 
     /** Pencere gorunmez olsa bile sayfa/oynatici "gorunur" kalsin (arka plan oynatma icin). */
     static final class AlwaysVisibleWebView extends WebView {
@@ -457,28 +456,6 @@ public final class KickWeb {
         scraper.loadUrl("https://kick.com/category/" + categorySlug);
     }
 
-    // ---- tanilama gunlugu ----
-
-    synchronized String netLog() {
-        JSONArray a = new JSONArray();
-        for (String s : net) {
-            try {
-                a.put(new JSONObject(s));
-            } catch (Exception ignored) {
-            }
-        }
-        return a.toString();
-    }
-
-    synchronized void clearNetLog() {
-        net.clear();
-    }
-
-    private synchronized void addNet(String json) {
-        net.addLast(json);
-        while (net.size() > 300) net.removeFirst();
-    }
-
     public final class Bridge {
         private boolean trusted() {
             return isKick(host);
@@ -539,11 +516,6 @@ public final class KickWeb {
                 }
             } catch (Exception ignored) {
             }
-        }
-
-        @JavascriptInterface
-        public void netlog(String json) {
-            if (trusted() && json != null && json.length() < 14000) addNet(json);
         }
     }
 

@@ -28,66 +28,6 @@
   } catch (e) {}
 
 
-  // Tanilama: sandik/odul/gunluk gibi ilgili ag isteklerini kaydet (yalnizca URL, durum, kisa govde).
-  try {
-    // Yalnizca Kick'in kendi API cagrilari (analitik/reklam istekleri elenir).
-    var RX = { test: function (u) {
-      try {
-        if (window.__kdhNet === false) return false; // Farm calisirken govde kopyalama yok (pil/bellek)
-        var l = new URL(String(u), location.href); return /(^|\.)kick\.com$/i.test(l.hostname) && !/(\/_next\/static\/|\.(js|css|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|m3u8|ts|mp4|map)(\?|$))/i.test(l.pathname); } catch (e) { return false; }
-    } };
-    var nlog = function (u, st, m, body) {
-      try { KickBridge.netlog(JSON.stringify({ u: String(u).slice(0, 300), s: st, m: m || 'GET', b: (body || '').slice(0, /"recurrence"|"current_streak"|"drop_table"/.test(body || '') ? 9000 : 2200), t: Date.now() })); } catch (e) {}
-    };
-    var _f = window.fetch;
-    if (_f) {
-      window.fetch = function () {
-        var a = arguments, u = '';
-        try { u = (typeof a[0] === 'string') ? a[0] : ((a[0] && a[0].url) || String(a[0] || '')); } catch (e) {}
-        var p = _f.apply(this, a);
-        if (RX.test(u)) {
-          p.then(function (r) {
-            var ru = r.url || u; r.clone().text().then(function (t) { nlog(ru, r.status, (a[1] && a[1].method) || 'GET', t); }).catch(function () { nlog(ru, r.status, 'GET', ''); });
-          }).catch(function () {});
-        }
-        return p;
-      };
-    }
-    var _o = XMLHttpRequest.prototype.open;
-    XMLHttpRequest.prototype.open = function (m, u) {
-      var x = this;
-      x.__u = u; x.__m = m;
-      x.addEventListener('loadend', function () {
-        try {
-          if (RX.test(String(x.__u))) {
-            var t = (x.responseType === '' || x.responseType === 'text') ? x.responseText : '';
-            nlog(x.responseURL || x.__u, x.status, x.__m, t);
-          }
-        } catch (e) {}
-      });
-      return _o.apply(this, arguments);
-    };
-  } catch (e) {}
-
-  // Tanilama: "Daily Reward" paneli ekranda ise metnini kaydet (seri, odul adlari, sifirlanma saati). Yalnizca okuma.
-  try {
-    var dpLast = '';
-    setInterval(function () {
-      try {
-        if (window.__kdhNet === false) return;
-        var all = document.querySelectorAll('body *'), hit = null;
-        for (var i = 0; i < all.length; i++) {
-          var e = all[i];
-          if (!e.children.length && /daily reward/i.test(e.textContent || '')) { hit = e; break; }
-        }
-        if (!hit) return;
-        var n = hit; for (var j = 0; j < 5 && n.parentElement && n.parentElement !== document.body; j++) n = n.parentElement;
-        var t = (n.innerText || n.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 900);
-        if (t && t !== dpLast) { dpLast = t; KickBridge.netlog(JSON.stringify({ u: 'diag://dailypanel ' + t, s: 0, m: 'D', b: '', t: Date.now() })); }
-      } catch (e) {}
-    }, 2500);
-  } catch (e) {}
-
   var last = { t: -1, ts: 0 };
   // Her yeni oturum/sayfa yuklemesi sifirdan baslar: onceki kalite tercihi dikkate alinmaz.
   try {
@@ -117,9 +57,7 @@
     } catch (x) {}
     e.click();
   }
-  function qdiag(txt) {
-    try { KickBridge.netlog(JSON.stringify({ u: 'diag://kalite ' + String(txt).slice(0, 700), s: 0, m: 'Q', b: '', t: Date.now() })); } catch (x) {}
-  }
+  function qdiag() {}
   function leaves() {
     return [].slice.call(document.querySelectorAll('body *')).filter(function (e) {
       var t = (e.textContent || '').trim();

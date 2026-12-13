@@ -406,16 +406,6 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String getNetLog() {
-            return kw.netLog();
-        }
-
-        @JavascriptInterface
-        public void clearNetLog() {
-            kw.clearNetLog();
-        }
-
-        @JavascriptInterface
         public String getLog() {
             return ErrLog.read();
         }

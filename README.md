@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.30
+# Kick Drops Yardımcısı (Android) v3.31
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -219,3 +219,7 @@ Ayarlar ekranından "Tanılama" ve "Hata günlüğü" bölümleri kaldırıldı 
 
 ## v3.30 — Kutu görselleri
 - Günlük sekmesinde her kutunun kendi resmi: günlük (siyah), haftalık (yeşil desenli), sezonluk (Christmas). Kartın solunda, sağında ad/durum/ilerleme.
+
+## v3.31 — Neon sekme çubuğu, tanılama kaldırıldı
+- Alt sekme çubuğu: neon çizgi ikonlar (filiz, hediye, takvim-yıldız, dişli), seçili sekmede parlayan çerçeve. Renk vurgu rengini izler; vurgu rengine lime, cyan, pembe ve kırmızı eklendi.
+- Tanılama kartı, ağ yakalama (inject.js + Java) ve panel hata kaydı bağlantısı kaldırıldı.
