@@ -489,7 +489,7 @@ function readRewards(){
 setInterval(function(){
   if($('tab-daily').hidden||document.hidden)return;
   readRewards();
-  if(++rwTick%20===0){try{App.refreshRewards()}catch(e){}}else if(rwTick%5===0)renderRewards();
+  if(++rwTick%20===0){try{App.refreshRewards()}catch(e){}renderRewards()}
 },3000);
 
 // ---------- gunluk odul (elle isaretleme; Kick verisi degil, otomatik alma yok) ----------

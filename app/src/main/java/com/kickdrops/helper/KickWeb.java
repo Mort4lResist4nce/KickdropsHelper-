@@ -358,6 +358,8 @@ public final class KickWeb {
 
     /** Gunluk/haftalik/sezonluk odul kutularini Kick'ten ister (yalnizca okuma). */
     void fetchRewards() {
+        // Kick sayfasi acik degilse tum kick.com'u yuklemek paneli dondurur: ilk veri yoksa veya cok eskiyse yukle.
+        if (!isKick(host) && rewardsAt != 0 && System.currentTimeMillis() - rewardsAt < 30 * 60000L) return;
         runOnKick("window.__kdhRewards&&window.__kdhRewards()");
     }
 
