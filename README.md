@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.36
+# Kick Drops Yardımcısı (Android) v3.37
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -244,3 +244,9 @@ Ayarlar ekranından "Tanılama" ve "Hata günlüğü" bölümleri kaldırıldı 
 - Hazır kutunun nabız animasyonu (ekranı sürekli yeniden boyayan) sabit bir parıltıya çevrildi.
 - Ödül bildirimi kapalıysa servis arka planda ödül verisi çekmez.
 - Kullanılmayan metinler temizlendi.
+
+## v3.37 — Uzun oturumda kasma azaltma (Redmi 10C)
+- Kalıcı bildirimdeki süre saniyesiz (SS:DD) gösterilir: bildirim her 5 saniyede değil dakikada bir güncellenir (SystemUI yükü azalır).
+- Aynı yayın ~2,5 saatte bir temiz yeniden yüklenir; sayfa belleği şişmez. Sistem bellek darlığı (kritik) bildirirse de en fazla 10 dakikada bir yeniden yüklenir.
+- Uygulama arka plandayken panel WebView'i durdurulur (Kick WebView'i etkilenmez).
+- Oynatma sürerken "Start watching" düğmesi taraması yapılmaz.

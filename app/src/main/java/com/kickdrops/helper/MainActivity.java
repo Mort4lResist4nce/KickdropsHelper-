@@ -236,6 +236,19 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        // Arka planda panel WebView'i durdur (yalnizca panel; Kick WebView'i etkilenmez): bos CPU/pil kullanimi azalir.
+        try { panel.onPause(); } catch (Exception ignored) { }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        try { panel.onResume(); } catch (Exception ignored) { }
+    }
+
+    @Override
     protected void onDestroy() {
         // Kick WebView'i servis icin canli kalir; yalnizca bu pencereden ayrilir.
         if (kw.web.getParent() instanceof ViewGroup) {

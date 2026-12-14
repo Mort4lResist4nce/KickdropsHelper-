@@ -173,6 +173,8 @@ public class WatchService extends Service {
             KickWeb kw = KickWeb.get(WatchService.this);
             kw.web.resumeTimers();
             syncChannels();
+            // Uzun oturumda sayfa bellegi sismesin (telefon kasmasin): ayni akisi ~2,5 saatte bir temiz yukle.
+            if (kw.pageAt != 0 && android.os.SystemClock.elapsedRealtime() - kw.pageAt > 9000000L) kw.reloadStream();
             try { // bayrak takili kalirsa duzelt: gercek durumu her turda sistemden oku
                 ConnectivityManager cm0 = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
                 Network an0 = cm0.getActiveNetwork();
@@ -492,6 +494,19 @@ public class WatchService extends Service {
     private int evId = 10;
 
     /** Gunluk dogrulanmis izleme suresini 30 sn'de bir kaydeder. */
+    private long lastTrim;
+
+    /** Sistem bellek darliginda (kritik) akis sayfasini temiz yukler; en fazla 10 dakikada bir. */
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level != TRIM_MEMORY_RUNNING_CRITICAL || !watching) return;
+        long n = android.os.SystemClock.elapsedRealtime();
+        if (n - lastTrim < 600000L) return;
+        lastTrim = n;
+        h.post(() -> KickWeb.get(this).reloadStream());
+    }
+
     private void trackDaily() {
         long v = State.verifiedMs;
         if (dBase < 0 || v < dBase) dBase = v;
@@ -647,7 +662,7 @@ public class WatchService extends Service {
         checkRewardEvents();
         String text = L.t(this, "notif.text",
                 State.progressing ? L.t(this, "msg.playing") : L.fromJson(this, State.msg),
-                fmt(State.verifiedMs), State.h > 0 ? " · " + State.h + "p" : "");
+                fmtM(State.verifiedMs), State.h > 0 ? " · " + State.h + "p" : "");
         String nb = nearestBadge();
         if (!nb.isEmpty()) text = text + "\n" + nb;
         if (text.equals(lastNotifText)) return;
@@ -665,6 +680,11 @@ public class WatchService extends Service {
                 .setContentIntent(openIntent())
                 .build();
         getSystemService(NotificationManager.class).notify(ID_ALERT, n);
+    }
+
+    static String fmtM(long ms) {
+        long m = ms / 60000;
+        return String.format(Locale.US, "%02d:%02d", m / 60, m % 60);
     }
 
     static String fmt(long ms) {

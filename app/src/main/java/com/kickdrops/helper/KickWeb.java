@@ -50,6 +50,7 @@ public final class KickWeb {
     volatile String rewardsJson = "";
     volatile long rewardsAt;
     private String streamUrl = "";
+    volatile long pageAt; // akis sayfasinin son yuklenme zamani (elapsedRealtime); 0 = akis yok
 
     // yayin bulucu
     private WebView scraper;
@@ -334,15 +335,20 @@ public final class KickWeb {
         web.resumeTimers();
         // Izleme sirasinda resim yuklenmez: ortak WebView sureci ve pil/veri yuku azalir (panel de akici kalir).
         web.getSettings().setBlockNetworkImage(true);
+        pageAt = android.os.SystemClock.elapsedRealtime();
         web.loadUrl(streamUrl);
     }
 
     void reloadStream() {
-        if (!streamUrl.isEmpty()) web.loadUrl(streamUrl);
+        if (!streamUrl.isEmpty()) {
+            pageAt = android.os.SystemClock.elapsedRealtime();
+            web.loadUrl(streamUrl);
+        }
     }
 
     void stopPlayback() {
         streamUrl = "";
+        pageAt = 0;
         web.getSettings().setBlockNetworkImage(false);
         web.loadUrl("about:blank");
     }
