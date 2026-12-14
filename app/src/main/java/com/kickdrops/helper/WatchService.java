@@ -478,7 +478,11 @@ public class WatchService extends Service {
         String title = State.channel.isEmpty() ? L.t(this, "app.title") : "Kick · " + State.channel;
         int nl = text.indexOf('\n');
         String shortText = nl > 0 ? text.substring(0, nl) + " · " + text.substring(nl + 1) : text;
-        return new Notification.Builder(this, CH_WATCH)
+        Notification.Builder nb = new Notification.Builder(this, CH_WATCH);
+        // Oynatma surerken sure bildirim basliginda sistem tarafindan canli sayilir (uygulama her saniye guncellemez).
+        // Taban dogrulanmis sureden kurulur; durum degisince (ya da dakikada bir) yeniden kurulur.
+        if (State.progressing) nb.setUsesChronometer(true).setShowWhen(true).setWhen(System.currentTimeMillis() - State.verifiedMs);
+        return nb
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title)
                 .setContentText(shortText)
@@ -493,7 +497,6 @@ public class WatchService extends Service {
     private long dBase = -1, dPend = 0, dFlush = 0, bwAt = -1;
     private int evId = 10;
 
-    /** Gunluk dogrulanmis izleme suresini 30 sn'de bir kaydeder. */
     private long lastTrim;
 
     /** Sistem bellek darliginda (kritik) akis sayfasini temiz yukler; en fazla 10 dakikada bir. */
@@ -507,6 +510,7 @@ public class WatchService extends Service {
         h.post(() -> KickWeb.get(this).reloadStream());
     }
 
+    /** Gunluk dogrulanmis izleme suresini 30 sn'de bir kaydeder. */
     private void trackDaily() {
         long v = State.verifiedMs;
         if (dBase < 0 || v < dBase) dBase = v;
