@@ -1,4 +1,4 @@
-# Kick Drops Yardımcısı (Android) v3.38
+# Kick Drops Yardımcısı (Android) v3.39
 
 Kick yayınını telefonda **arka planda, ekran kapalıyken** açık tutan ve Drop için izlemeye devam eden bir Android uygulaması.
 Redmi 10C / Android 13 için hazırlandı. Resmi Kick uygulaması değildir.
@@ -253,3 +253,6 @@ Ayarlar ekranından "Tanılama" ve "Hata günlüğü" bölümleri kaldırıldı 
 
 ## v3.38 — Bildirimde canlı süre (ucuz)
 - Oynatma sürerken doğrulanmış süre bildirim başlığında sistem tarafından saniye saniye sayılır; uygulama bildirimi güncellemez. Metindeki süre dakikada bir güncellenir. Duraklayınca sayaç durur.
+
+## v3.39 — Bildirim süresi eski yerine
+- Başlıktaki sistem sayacı geri alındı. Süre yine metinde (SS:DD:SS) gösterilir; 30 saniyede bir yenilenir (önceden 5 sn). Durum/mesaj değişince hemen güncellenir.

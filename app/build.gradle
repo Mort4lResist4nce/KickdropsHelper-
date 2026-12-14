@@ -8,8 +8,8 @@ android {
         applicationId 'com.kickdrops.helper'
         minSdk 26
         targetSdk 33
-        versionCode 58
-        versionName '3.38'
+        versionCode 59
+        versionName '3.39'
     }
 
     // Sabit imza: CI her seferinde farkli debug anahtari uretmesin, boylece

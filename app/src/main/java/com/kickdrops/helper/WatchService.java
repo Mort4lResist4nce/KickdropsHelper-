@@ -478,11 +478,7 @@ public class WatchService extends Service {
         String title = State.channel.isEmpty() ? L.t(this, "app.title") : "Kick · " + State.channel;
         int nl = text.indexOf('\n');
         String shortText = nl > 0 ? text.substring(0, nl) + " · " + text.substring(nl + 1) : text;
-        Notification.Builder nb = new Notification.Builder(this, CH_WATCH);
-        // Oynatma surerken sure bildirim basliginda sistem tarafindan canli sayilir (uygulama her saniye guncellemez).
-        // Taban dogrulanmis sureden kurulur; durum degisince (ya da dakikada bir) yeniden kurulur.
-        if (State.progressing) nb.setUsesChronometer(true).setShowWhen(true).setWhen(System.currentTimeMillis() - State.verifiedMs);
-        return nb
+        return new Notification.Builder(this, CH_WATCH)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title)
                 .setContentText(shortText)
@@ -661,16 +657,24 @@ public class WatchService extends Service {
         return nbText;
     }
 
+    private long lastNotifAt;
+    private String lastNotifBase = "";
+
     private void updateNotif() {
         checkBadgeEvents();
         checkRewardEvents();
-        String text = L.t(this, "notif.text",
-                State.progressing ? L.t(this, "msg.playing") : L.fromJson(this, State.msg),
-                fmtM(State.verifiedMs), State.h > 0 ? " · " + State.h + "p" : "");
+        String msg = State.progressing ? L.t(this, "msg.playing") : L.fromJson(this, State.msg);
         String nb = nearestBadge();
+        String base = msg + "|" + State.h + "|" + nb;
+        long now = System.currentTimeMillis();
+        // Sure 30 sn'de bir yenilenir (SystemUI yuku azalsin); durum/mesaj degisince hemen.
+        if (base.equals(lastNotifBase) && now - lastNotifAt < 30000L) return;
+        String text = L.t(this, "notif.text", msg, fmt(State.verifiedMs), State.h > 0 ? " · " + State.h + "p" : "");
         if (!nb.isEmpty()) text = text + "\n" + nb;
         if (text.equals(lastNotifText)) return;
         lastNotifText = text;
+        lastNotifBase = base;
+        lastNotifAt = now;
         getSystemService(NotificationManager.class).notify(ID_WATCH, buildNotif(text));
     }
 
@@ -684,11 +688,6 @@ public class WatchService extends Service {
                 .setContentIntent(openIntent())
                 .build();
         getSystemService(NotificationManager.class).notify(ID_ALERT, n);
-    }
-
-    static String fmtM(long ms) {
-        long m = ms / 60000;
-        return String.format(Locale.US, "%02d:%02d", m / 60, m % 60);
     }
 
     static String fmt(long ms) {
