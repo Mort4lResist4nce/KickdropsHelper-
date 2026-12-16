@@ -378,8 +378,10 @@ public final class KickWeb {
         if (isKick(host)) {
             web.evaluateJavascript(js, null);
         } else {
-            pendingJs = pendingJs == null ? js : pendingJs + ";" + js;
-            web.loadUrl("https://kick.com/");
+            if (pendingJs == null) pendingJs = js;
+            else if (!pendingJs.contains(js)) pendingJs = pendingJs + ";" + js;
+            // Yayin sayfasi yuklenirken/hatadayken Kick ana sayfasina gitme: yayin kopmasin, betik sayfa acilinca calisir.
+            if (streamUrl.isEmpty()) web.loadUrl("https://kick.com/");
         }
     }
 

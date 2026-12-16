@@ -1,15 +1,9 @@
 package com.kickdrops.helper;
 
-import android.content.ContentValues;
 import android.content.Context;
-import android.net.Uri;
-import android.os.Build;
-import android.os.Environment;
-import android.provider.MediaStore;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
@@ -31,9 +25,10 @@ final class ErrLog {
         if (file == null) file = new File(c.getApplicationContext().getFilesDir(), "kdh-log.txt");
         if (!hooked) {
             hooked = true;
+            final Context app = c.getApplicationContext(); // Service/Activity baglamini tutup sizdirmasin
             final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
             Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
-                e(c, "CRASH", e);
+                e(app, "CRASH", e);
                 if (prev != null) prev.uncaughtException(t, e);
             });
         }
@@ -95,39 +90,4 @@ final class ErrLog {
         }
     }
 
-    static synchronized void clear() {
-        try {
-            if (file != null) new FileOutputStream(file, false).close();
-        } catch (Throwable ignored) {
-        }
-    }
-
-    /** Gunlugu Indirilenler/KickDrops-log.txt olarak kaydeder; sonucu kisa metin olarak dondurur. */
-    static synchronized String export(Context c) {
-        String text = read();
-        if (text.isEmpty()) return L.t(c, "log.empty");
-        try {
-            byte[] data = text.getBytes(StandardCharsets.UTF_8);
-            if (Build.VERSION.SDK_INT >= 29) {
-                ContentValues v = new ContentValues();
-                v.put(MediaStore.Downloads.DISPLAY_NAME, "KickDrops-log.txt");
-                v.put(MediaStore.Downloads.MIME_TYPE, "text/plain");
-                v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-                Uri u = c.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-                if (u == null) return L.t(c, "log.failed");
-                try (OutputStream o = c.getContentResolver().openOutputStream(u)) {
-                    if (o == null) return L.t(c, "log.failed");
-                    o.write(data);
-                }
-            } else {
-                File d = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "KickDrops-log.txt");
-                try (FileOutputStream o = new FileOutputStream(d)) {
-                    o.write(data);
-                }
-            }
-            return L.t(c, "log.saved");
-        } catch (Throwable t) {
-            return L.t(c, "log.failed");
-        }
-    }
 }

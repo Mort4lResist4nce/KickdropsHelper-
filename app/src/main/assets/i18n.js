@@ -236,10 +236,7 @@ window.I18N={
 "toast.openStream": "Önce bir yayın sayfası aç (kick.com/kullanıcıadı)",
 "toast.needChannel": "Önce en az bir yayın ekle",
 "toast.copied": "Kopyalandı",
-"toast.loggedOut": "Çıkış yapıldı",
-"log.empty": "Günlük boş",
-"log.failed": "Kaydedilemedi",
-"log.saved": "Indirilenler/KickDrops-log.txt olarak kaydedildi"
+"toast.loggedOut": "Çıkış yapıldı"
 },
 "en": {
 "app.title": "Kick Drops Helper",
@@ -477,10 +474,7 @@ window.I18N={
 "toast.openStream": "Open a stream page first (kick.com/username)",
 "toast.needChannel": "Add at least one stream first",
 "toast.copied": "Copied",
-"toast.loggedOut": "Signed out",
-"log.empty": "The log is empty",
-"log.failed": "Could not be saved",
-"log.saved": "Saved as Downloads/KickDrops-log.txt"
+"toast.loggedOut": "Signed out"
 },
 "az": {
 "app.title": "Kick Drops Köməkçisi",
@@ -718,10 +712,7 @@ window.I18N={
 "toast.openStream": "Əvvəlcə bir yayım səhifəsi aç (kick.com/istifadəçi)",
 "toast.needChannel": "Əvvəlcə ən azı bir yayım əlavə et",
 "toast.copied": "Kopyalandı",
-"toast.loggedOut": "Çıxış edildi",
-"log.empty": "Jurnal boşdur",
-"log.failed": "Yazıla bilmədi",
-"log.saved": "Yükləmələr/KickDrops-log.txt kimi yazıldı"
+"toast.loggedOut": "Çıxış edildi"
 },
 "ru": {
 "app.title": "Помощник Kick Drops",
@@ -959,10 +950,7 @@ window.I18N={
 "toast.openStream": "Сначала откройте страницу трансляции (kick.com/имя)",
 "toast.needChannel": "Сначала добавьте хотя бы одну трансляцию",
 "toast.copied": "Скопировано",
-"toast.loggedOut": "Вы вышли",
-"log.empty": "Журнал пуст",
-"log.failed": "Не удалось сохранить",
-"log.saved": "Сохранено как «Загрузки»/KickDrops-log.txt"
+"toast.loggedOut": "Вы вышли"
 },
 "es": {
 "app.title": "Asistente de Kick Drops",
@@ -1200,10 +1188,7 @@ window.I18N={
 "toast.openStream": "Primero abre la página de un directo (kick.com/usuario)",
 "toast.needChannel": "Primero añade al menos un directo",
 "toast.copied": "Copiado",
-"toast.loggedOut": "Sesión cerrada",
-"log.empty": "El registro está vacío",
-"log.failed": "No se pudo guardar",
-"log.saved": "Guardado como Descargas/KickDrops-log.txt"
+"toast.loggedOut": "Sesión cerrada"
 },
 "de": {
 "app.title": "Kick-Drops-Helfer",
@@ -1441,10 +1426,7 @@ window.I18N={
 "toast.openStream": "Öffne zuerst eine Stream-Seite (kick.com/benutzername)",
 "toast.needChannel": "Füge zuerst mindestens einen Stream hinzu",
 "toast.copied": "Kopiert",
-"toast.loggedOut": "Abgemeldet",
-"log.empty": "Das Protokoll ist leer",
-"log.failed": "Konnte nicht gespeichert werden",
-"log.saved": "Gespeichert als Downloads/KickDrops-log.txt"
+"toast.loggedOut": "Abgemeldet"
 },
 "ar": {
 "app.title": "مساعد Kick Drops",
@@ -1682,10 +1664,7 @@ window.I18N={
 "toast.openStream": "افتح صفحة بث أولًا (kick.com/اسم_المستخدم)",
 "toast.needChannel": "أضف بثًا واحدًا على الأقل أولًا",
 "toast.copied": "تم النسخ",
-"toast.loggedOut": "تم تسجيل الخروج",
-"log.empty": "السجل فارغ",
-"log.failed": "تعذّر الحفظ",
-"log.saved": "تم الحفظ باسم التنزيلات/KickDrops-log.txt"
+"toast.loggedOut": "تم تسجيل الخروج"
 }
 };
 window.I18N_NAMES=[["tr", "Türkçe"], ["en", "English"], ["az", "Azərbaycanca"], ["ru", "Русский"], ["es", "Español"], ["de", "Deutsch"], ["ar", "العربية"]];

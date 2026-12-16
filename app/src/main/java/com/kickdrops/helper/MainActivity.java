@@ -419,27 +419,6 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String getLog() {
-            return ErrLog.read();
-        }
-
-        @JavascriptInterface
-        public void clearLog() {
-            ErrLog.clear();
-        }
-
-        @JavascriptInterface
-        public void jsError(String msg) {
-            ErrLog.w(MainActivity.this, "PANEL-JS", msg);
-        }
-
-        @JavascriptInterface
-        public void exportLog() {
-            final String r = ErrLog.export(MainActivity.this);
-            runOnUiThread(() -> Toast.makeText(MainActivity.this, r, Toast.LENGTH_LONG).show());
-        }
-
-        @JavascriptInterface
         public void copy(String text) {
             runOnUiThread(() -> {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);

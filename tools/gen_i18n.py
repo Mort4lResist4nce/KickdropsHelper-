@@ -315,9 +315,6 @@ k('toast.openStream', 'Önce bir yayın sayfası aç (kick.com/kullanıcıadı)'
 k('toast.needChannel', 'Önce en az bir yayın ekle', 'Add at least one stream first', 'Əvvəlcə ən azı bir yayım əlavə et', 'Сначала добавьте хотя бы одну трансляцию', 'Primero añade al menos un directo', 'Füge zuerst mindestens einen Stream hinzu', 'أضف بثًا واحدًا على الأقل أولًا')
 k('toast.copied', 'Kopyalandı', 'Copied', 'Kopyalandı', 'Скопировано', 'Copiado', 'Kopiert', 'تم النسخ')
 k('toast.loggedOut', 'Çıkış yapıldı', 'Signed out', 'Çıxış edildi', 'Вы вышли', 'Sesión cerrada', 'Abgemeldet', 'تم تسجيل الخروج')
-k('log.empty', 'Günlük boş', 'The log is empty', 'Jurnal boşdur', 'Журнал пуст', 'El registro está vacío', 'Das Protokoll ist leer', 'السجل فارغ')
-k('log.failed', 'Kaydedilemedi', 'Could not be saved', 'Yazıla bilmədi', 'Не удалось сохранить', 'No se pudo guardar', 'Konnte nicht gespeichert werden', 'تعذّر الحفظ')
-k('log.saved', 'Indirilenler/KickDrops-log.txt olarak kaydedildi', 'Saved as Downloads/KickDrops-log.txt', 'Yükləmələr/KickDrops-log.txt kimi yazıldı', 'Сохранено как «Загрузки»/KickDrops-log.txt', 'Guardado como Descargas/KickDrops-log.txt', 'Gespeichert als Downloads/KickDrops-log.txt', 'تم الحفظ باسم التنزيلات/KickDrops-log.txt')
 
 # ---------- dogrulama ----------
 def check():
