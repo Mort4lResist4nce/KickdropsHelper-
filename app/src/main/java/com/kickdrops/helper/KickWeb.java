@@ -53,7 +53,8 @@ public final class KickWeb {
     volatile long pageAt; // akis sayfasinin son yuklenme zamani (elapsedRealtime); 0 = akis yok
 
     // yayin bulucu
-    private WebView scraper;
+    private volatile WebView scraper;
+    private volatile int scrapeGen;
     private volatile String scrapeHost = "";
     private String scrapeSlug = "";
     private int scrapeStage;
@@ -461,6 +462,7 @@ public final class KickWeb {
         ensureScraper();
         scrapeSlug = categorySlug;
         scrapeStage = 0;
+        scrapeGen++;
         streamsJson = "";
         streamsAt = 0;
         scraper.loadUrl("https://kick.com/category/" + categorySlug);
@@ -539,14 +541,21 @@ public final class KickWeb {
                 boolean empty = list == null || list.length() == 0;
                 if (empty && scrapeStage == 0) {
                     scrapeStage = 1; // alternatif adres dene
-                    main.post(() -> scraper.loadUrl("https://kick.com/categories/" + scrapeSlug));
+                    main.post(() -> { WebView sc = scraper; if (sc != null) sc.loadUrl("https://kick.com/categories/" + scrapeSlug); });
                     return;
                 }
                 o.put("slug", scrapeSlug);
                 streamsJson = o.toString();
                 streamsAt = System.currentTimeMillis();
-                // Sonuc alindi: gizli sayfayi bosalt (bellek/pil).
-                main.post(() -> scraper.loadUrl("about:blank"));
+                // Sonuc alindi: gizli WebView'i tamamen kapat (bellek/pil); yeni aramada yeniden kurulur.
+                final int g = scrapeGen;
+                main.post(() -> {
+                    WebView sc = scraper;
+                    if (sc != null && g == scrapeGen) {
+                        scraper = null;
+                        sc.destroy();
+                    }
+                });
             } catch (Exception ignored) {
             }
         }

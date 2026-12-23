@@ -248,12 +248,44 @@ public class MainActivity extends Activity {
         try { panel.onResume(); } catch (Exception ignored) { }
     }
 
+    private boolean panelOff;
+    private final android.os.Handler bgH = new android.os.Handler(android.os.Looper.getMainLooper());
+    /** Arka planda 20 sn kalinca panel sayfasi bellekten atilir (oyun/baska uygulama acikken RAM bos kalsin). */
+    private final Runnable freePanel = () -> {
+        try {
+            panel.onResume();
+            panel.loadUrl("about:blank");
+            panel.clearHistory();
+            panel.onPause();
+            panelOff = true;
+        } catch (Exception ignored) {
+        }
+    };
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (!browsing) bgH.postDelayed(freePanel, 20000L);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        bgH.removeCallbacks(freePanel);
+        if (panelOff) {
+            panelOff = false;
+            sheetOpen = false;
+            panel.loadUrl("file:///android_asset/panel.html");
+        }
+    }
+
     @Override
     protected void onDestroy() {
         // Kick WebView'i servis icin canli kalir; yalnizca bu pencereden ayrilir.
         if (kw.web.getParent() instanceof ViewGroup) {
             ((ViewGroup) kw.web.getParent()).removeView(kw.web);
         }
+        bgH.removeCallbacks(freePanel);
         panel.destroy();
         super.onDestroy();
     }
